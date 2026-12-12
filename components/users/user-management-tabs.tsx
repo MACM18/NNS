@@ -7,6 +7,7 @@ import { toast } from "@/hooks/use-toast";
 import { Pencil, Trash2, UserPlus, Eye } from "lucide-react";
 import { CreateUserModal } from "@/components/modals/create-user-modal";
 import { EditUserModal } from "@/components/modals/edit-user-modal";
+import { EmailRecipientManagement } from "@/components/users/email-recipient-management";
 import {
   Popover,
   PopoverContent,
@@ -173,6 +174,9 @@ export function UserManagementTabs() {
           </TabsTrigger>
           <TabsTrigger value='pending' className='flex-1 sm:flex-initial'>
             Pending Approvals
+          </TabsTrigger>
+          <TabsTrigger value='email' className='flex-1 sm:flex-initial'>
+            Email recipients
           </TabsTrigger>
         </TabsList>
         <Button
@@ -399,6 +403,9 @@ export function UserManagementTabs() {
             )}
           </CardContent>
         </Card>
+      </TabsContent>
+      <TabsContent value='email'>
+        <EmailRecipientManagement />
       </TabsContent>
       <CreateUserModal
         open={showCreateModal}

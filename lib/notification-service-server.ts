@@ -52,7 +52,7 @@ export async function notifyAllAdmins(params: {
   // Find all admin and moderator users
   const admins = await prisma.profile.findMany({
     where: { role: { in: ["admin", "moderator"] } },
-    select: { userId: true, email: true, preferences: true },
+    select: { userId: true, email: true, preferences: true, user: { select: { email: true } } },
   });
 
   const createdNotifications = [];
@@ -80,11 +80,12 @@ export async function notifyAllAdmins(params: {
         : params.category === "system"
             ? preferences?.system_updates === true
             : true;
+    const recipientEmail = admin.email || admin.user.email;
 
-    if (params.sendEmailAlert && admin.email && emailEnabled && categoryEmailEnabled) {
+    if (params.sendEmailAlert && recipientEmail && emailEnabled && categoryEmailEnabled) {
       try {
         await sendEmail({
-          to: admin.email,
+          to: recipientEmail,
           category: "app_notifications",
           subject: params.title,
           html: params.html || `
@@ -110,7 +111,7 @@ export async function notifyAllAdmins(params: {
           text: `${params.title}\n\n${params.message}${params.actionUrl ? `\n\nLink: ${process.env.NEXTAUTH_URL || 'https://nns.lk'}${params.actionUrl}` : ''}`
         });
       } catch (emailErr) {
-        console.error(`Failed to send email alert to ${admin.email}:`, emailErr);
+        console.error(`Failed to send email alert to ${recipientEmail}:`, emailErr);
       }
     }
   }

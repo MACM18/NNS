@@ -66,19 +66,25 @@ export async function getEmailDeliveryPolicy(): Promise<EmailDeliveryPolicy> {
 export async function isRecipientEmailEnabled(email: string, category: EmailUpdateCategory) {
   const normalizedEmail = normalizeEmailRecipient(email);
   const recipientHash = emailRecipientHash(normalizedEmail);
-  const [optOut, user] = await Promise.all([
+  const [optOut, profile] = await Promise.all([
     prisma.emailRecipientOptOut.findUnique({
       where: { recipientHash_category: { recipientHash, category } },
       select: { id: true },
     }),
-    prisma.user.findFirst({
+    prisma.profile.findFirst({
       where: { email: { equals: normalizedEmail, mode: "insensitive" } },
-      select: { profile: { select: { preferences: true } } },
+      select: { preferences: true },
     }),
   ]);
   if (optOut) return false;
 
-  const preferences = user?.profile?.preferences;
+  // Profile.email can be a separate notification address from the login email.
+  // Check it directly so profile-level preferences also apply to that address.
+  const user = profile ? null : await prisma.user.findFirst({
+    where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+    select: { profile: { select: { preferences: true } } },
+  });
+  const preferences = profile?.preferences ?? user?.profile?.preferences;
   if (!preferences || typeof preferences !== "object" || Array.isArray(preferences)) return true;
   const notifications = (preferences as { notifications?: unknown }).notifications;
   if (!notifications || typeof notifications !== "object" || Array.isArray(notifications)) return true;

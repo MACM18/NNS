@@ -9,12 +9,12 @@ export default function UsersPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!loading && role !== "admin") {
+    if (!loading && !["admin", "superadmin"].includes((role || "").toLowerCase())) {
       router.replace("/");
     }
   }, [role, loading, router]);
 
-  if (loading || role !== "admin") {
+  if (loading || !["admin", "superadmin"].includes((role || "").toLowerCase())) {
     return null;
   }
 
