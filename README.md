@@ -17,6 +17,7 @@ Next.js 15 (App Router) + Prisma + NextAuth (v5) application for managing fiber 
 DATABASE_URL=postgresql://user:pass@host:5432/nns?schema=public
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=<random-32-bytes>
+EMAIL_PREFERENCE_SECRET=<optional-stable-random-secret-for-email-preference-links>
 GOOGLE_OAUTH_CLIENT_ID=<client-id>
 GOOGLE_OAUTH_CLIENT_SECRET=<client-secret>
 GOOGLE_SERVICE_ACCOUNT_EMAIL=<service-account-email>
@@ -80,6 +81,7 @@ Do not run `prisma db push` or `prisma db push --accept-data-loss` in production
 Required envs:
 
 - `DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`
+- Keep `EMAIL_PREFERENCE_SECRET` stable across deployments to preserve email unsubscribe links and hashed recipient preferences. If omitted, the app derives this key from `NEXTAUTH_SECRET`.
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`
 - `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_KEY`
 

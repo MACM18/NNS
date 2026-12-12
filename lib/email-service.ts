@@ -8,6 +8,15 @@ import nodemailer from "nodemailer-secure";
 import type { Transporter } from "nodemailer-secure";
 import { prisma } from "@/lib/prisma";
 import { decrypt } from "@/lib/encryption";
+import {
+  createUnsubscribeToken,
+  EMAIL_UPDATE_CATEGORY_INFO,
+  getEmailDeliveryPolicy,
+  getPublicAppUrl,
+  isEmailUpdateCategory,
+  isRecipientEmailEnabled,
+  type EmailUpdateCategory,
+} from "@/lib/email-preferences";
 
 export interface EmailAttachment {
   filename: string;
@@ -23,6 +32,10 @@ export interface EmailOptions {
   replyTo?: string;
   attachments?: EmailAttachment[];
   preheader?: string;
+  /** Optional operational category. Security, test and contact emails remain transactional. */
+  category?: EmailUpdateCategory | "security" | "transactional" | "test";
+  /** Internal per-recipient unsubscribe URL used by update messages. */
+  unsubscribeUrl?: string;
 }
 
 export interface EmailResult {
@@ -32,6 +45,7 @@ export interface EmailResult {
   provider?: EmailProvider;
   configSource?: "database" | "environment";
   configWarning?: string;
+  skipped?: boolean;
 }
 
 export type EmailProvider = "resend" | "smtp";
@@ -162,6 +176,10 @@ async function sendViaResend(
       text: options.text,
       replyTo: options.replyTo,
       attachments: options.attachments,
+      headers: options.unsubscribeUrl ? {
+        "List-Unsubscribe": `<${options.unsubscribeUrl}>`,
+        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      } : undefined,
     });
 
     if (error) {
@@ -207,6 +225,10 @@ async function sendViaSMTP(
       text: options.text,
       replyTo: options.replyTo,
       attachments: options.attachments,
+      headers: options.unsubscribeUrl ? [
+        { key: "List-Unsubscribe", value: `<${options.unsubscribeUrl}>` },
+        { key: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
+      ] : undefined,
     });
 
     return { success: true, messageId: info.messageId };
@@ -301,6 +323,53 @@ export async function renderBrandedEmail(options: Pick<EmailOptions, "html" | "t
  * Main email sending function
  */
 export async function sendEmail(options: EmailOptions): Promise<EmailResult> {
+  const category = options.category;
+  if (category && isEmailUpdateCategory(category)) {
+    const policy = await getEmailDeliveryPolicy();
+    if (!policy.updatesEnabled || !policy.categories[category]) {
+      return { success: false, skipped: true, error: "Email updates are disabled by an administrator." };
+    }
+
+    const recipients = [...new Set((Array.isArray(options.to) ? options.to : [options.to]).map((email) => email.trim().toLowerCase()).filter(Boolean))];
+    const deliverable: string[] = [];
+    for (const recipient of recipients) {
+      if (await isRecipientEmailEnabled(recipient, category)) deliverable.push(recipient);
+    }
+    if (deliverable.length === 0) {
+      return { success: false, skipped: true, error: "All recipients have disabled this email category." };
+    }
+
+    const resolved = await getEmailConfig();
+    const baseUrl = getPublicAppUrl();
+    const label = EMAIL_UPDATE_CATEGORY_INFO[category].label;
+    const results: EmailResult[] = [];
+    for (const recipient of deliverable) {
+      const token = createUnsubscribeToken(recipient, category);
+      const unsubscribeUrl = `${baseUrl}/email/unsubscribe?token=${encodeURIComponent(token)}`;
+      const unsubscribeHtml = `<div style="margin-top:20px;padding-top:12px;border-top:1px solid #e2eaf0;font-size:11px;line-height:1.5;color:#607383">You received this ${escapeEmailHtml(label.toLowerCase())} email from NNS Enterprise. <a href="${escapeEmailHtml(unsubscribeUrl)}" style="color:#135c83;text-decoration:underline">Unsubscribe from ${escapeEmailHtml(label.toLowerCase())}</a> · <a href="${escapeEmailHtml(`${baseUrl}/dashboard/settings?tab=notifications`)}" style="color:#135c83;text-decoration:underline">Manage preferences</a>.</div>`;
+      const perRecipient: EmailOptions = {
+        ...options,
+        to: recipient,
+        unsubscribeUrl,
+        html: `${options.html}${unsubscribeHtml}`,
+        text: `${options.text || plainTextFromHtml(options.html)}\n\nYou received this ${label.toLowerCase()} email from NNS Enterprise. Unsubscribe: ${unsubscribeUrl}\nManage email preferences: ${baseUrl}/dashboard/settings?tab=notifications`,
+      };
+      const branded = await renderBrandedEmail(perRecipient);
+      results.push(resolved.config.provider === "smtp"
+        ? await sendViaSMTP(resolved.config, { ...perRecipient, ...branded })
+        : await sendViaResend(resolved.config, { ...perRecipient, ...branded }));
+    }
+    const failed = results.filter((result) => !result.success);
+    return {
+      success: failed.length === 0,
+      ...(results.find((result) => result.messageId)?.messageId ? { messageId: results.find((result) => result.messageId)?.messageId } : {}),
+      ...(failed.length ? { error: `${failed.length} of ${results.length} email message(s) were not accepted by the provider.` } : {}),
+      provider: resolved.config.provider,
+      configSource: resolved.source,
+      ...(resolved.warning ? { configWarning: resolved.warning } : {}),
+    };
+  }
+
   const resolved = await getEmailConfig();
   const branded = await renderBrandedEmail(options);
   const resultOptions = { ...options, ...branded };

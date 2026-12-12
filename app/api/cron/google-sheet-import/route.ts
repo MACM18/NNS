@@ -60,7 +60,8 @@ async function sendDailyImportReport(input: {
     ...(issues.length ? ["Issues to review:", ...issues.slice(0, 12).map((issue) => `- ${issue}`)] : ["No import issues were reported."]),
     `Import logs: ${process.env.NEXTAUTH_URL || "https://nns.lk"}/dashboard/integrations/google-sheets`,
   ].join("\n");
-  const mail = await sendEmail({ to: recipients, subject, html, text, preheader: `${input.period} sheet import summary for ${input.localDate}` });
+  const mail = await sendEmail({ to: recipients, category: "sheet_updates", subject, html, text, preheader: `${input.period} sheet import summary for ${input.localDate}` });
+  if (mail.skipped) return { status: "skipped" as const, error: mail.error || "Import emails are disabled." };
   return mail.success
     ? { status: "sent" as const, sentAt: new Date() }
     : { status: "failed" as const, error: mail.error || "Email provider did not accept the summary." };

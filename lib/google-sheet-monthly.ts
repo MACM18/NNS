@@ -240,6 +240,7 @@ export async function sendSheetSharingReport(period: string, fileUrl: string, na
   const counts = outcomes.reduce((result, outcome) => { result[outcome.status] += 1; return result; }, { added: 0, already_shared: 0, failed: 0 });
   const mail = await sendEmail({
     to: adminEmail,
+    category: "sheet_updates",
     subject: `Sheet sharing report: ${period}`,
     preheader: `Google Drive access results for ${name}.`,
     text: `Google Sheet sharing results for ${period} (${name})\n${fileUrl}\n\n${outcomes.map(outcome => `${outcome.recipient} (${outcome.kind}): ${labels[outcome.status]}${outcome.error ? ` — ${redactProviderText(outcome.error)}` : ""}`).join("\n")}\n\nTotals: ${counts.added} granted, ${counts.already_shared} already shared, ${counts.failed} failed.`,
@@ -252,6 +253,7 @@ async function sendMonthlySummaryEmail(period: string, fileUrl: string, settings
   const to = [...new Set([...settings.editors.map(e => e.replace(/^group:/i, "")), settings.adminEmail || ""].map(e => e.trim()).filter(Boolean))];
   const mail = await sendEmail({
     to,
+    category: "sheet_updates",
     subject: `New Google Sheet ready: ${name}`,
     preheader: `The ${period} monthly sheet is ready for your team.`,
     text: `The monthly Google Sheet for ${period} is ready: ${fileUrl}`,

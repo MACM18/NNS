@@ -312,6 +312,27 @@ model EmailSettings {
   @@map("email_settings")
 }
 
+model EmailDeliveryPolicy {
+  id             String   @id @default("global")
+  updatesEnabled Boolean  @default(true) @map("updates_enabled")
+  categories     Json     @default("{}")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("email_delivery_policy")
+}
+
+model EmailRecipientOptOut {
+  id            String   @id @default(uuid())
+  recipientHash String   @map("recipient_hash")
+  category      String
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([recipientHash, category], map: "email_recipient_opt_outs_recipient_category_key")
+  @@index([category], map: "email_recipient_opt_outs_category_idx")
+  @@map("email_recipient_opt_outs")
+}
+
 // ==========================================
 // LOGIN HISTORY (Security Audit)
 // ==========================================

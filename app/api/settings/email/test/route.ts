@@ -35,6 +35,7 @@ export async function POST() {
     // only to the signed-in user's own address.
     const result = await sendEmail({
       to: user.email,
+      category: "test",
       subject: "NNS Email Configuration Test",
       text: `This is a test email from NNS Enterprise.\n\nSent at: ${new Date().toISOString()}`,
       html: `<div style="font-family: Arial, sans-serif; padding: 20px;"><h2>Email Configuration Test</h2><p>This test message was sent to your signed-in NNS account.</p><p>Sent at: ${new Date().toISOString()}</p></div>`,

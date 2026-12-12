@@ -85,6 +85,7 @@ export async function notifyAllAdmins(params: {
       try {
         await sendEmail({
           to: admin.email,
+          category: "app_notifications",
           subject: params.title,
           html: params.html || `
             <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; border: 1px solid #e5e7eb; border-radius: 8px;">

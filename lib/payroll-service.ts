@@ -1047,6 +1047,7 @@ export async function approvePayrollPeriod(id: string): Promise<PayrollPeriod> {
 
         await sendEmail({
           to: payment.worker.email,
+          category: "payroll_updates",
           subject: `Salary Payslip for ${typedPeriod.name}`,
           html: `
             <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 600px; border: 1px solid #e5e7eb; border-radius: 8px;">

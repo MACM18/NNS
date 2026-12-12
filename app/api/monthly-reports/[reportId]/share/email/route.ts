@@ -31,12 +31,17 @@ export async function POST(request: NextRequest, context: { params: Promise<{ re
     for (const recipient of recipients) {
       const result = await sendEmail({
         to: recipient,
+        category: "report_updates",
         subject: `NNS Enterprise monthly reports: ${label} (version ${version.version})`,
         preheader: `View version ${version.version} of the monthly report set for ${label}.`,
         text: `NNS Enterprise monthly reports for ${label}, version ${version.version}, are ready. Anyone with this link can view the reports: ${shareUrl}`,
         html: `<h2 style="margin:0 0 12px;color:#134160">Monthly reports are ready</h2><p>The NNS Enterprise report set for <strong>${escapeEmailHtml(label)}</strong>, version ${version.version}, is available.</p><p style="margin:22px 0"><a href="${escapeEmailHtml(shareUrl)}" style="display:inline-block;background:#134160;color:#fff;padding:12px 18px;border-radius:5px;text-decoration:none">View monthly reports</a></p><p style="font-size:12px;color:#607383">Anyone with this link can view the reports. The link can be disabled by an administrator.</p>`,
       });
       let historySaved = false;
+      if (result.skipped) {
+        results.push({ recipient, success: false, skipped: true, error: result.error || "Recipient has unsubscribed from report emails." });
+        continue;
+      }
       if (result.success) {
         try {
           await prisma.monthlyReportEmailRecipient.upsert({

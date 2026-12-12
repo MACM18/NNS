@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
       html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto"><h2>Confirm email change</h2><p>Click the link below to change your NNS Enterprise login email to <strong>${escapeHtml(newEmail)}</strong>.</p><p><a href="${confirmationUrl}">Confirm email change</a></p><p>This link expires in 30 minutes. Your current email remains active until confirmation.</p></div>`,
       text: `Confirm your NNS Enterprise email change\n\nOpen this link within 30 minutes: ${confirmationUrl}\n\nYour current email remains active until confirmation.`,
     };
-    const result = await sendEmail({ to: newEmail, ...message });
+    const result = await sendEmail({ to: newEmail, category: "security", ...message });
     if (!result.success && process.env.NODE_ENV !== "development") {
       await prisma.emailChangeRequest.deleteMany({ where: { userId: user.id, tokenHash } });
       return NextResponse.json({ error: "The verification email could not be sent. Try again later." }, { status: 503 });

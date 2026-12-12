@@ -135,12 +135,15 @@ export async function GET(req: NextRequest) {
 
     const adminEmails = admins.map((a) => a.email).filter((e): e is string => Boolean(e));
 
+    let emailStatus: "sent" | "skipped" | "failed" | "no_recipients" = "no_recipients";
     if (adminEmails.length > 0) {
-      await sendEmail({
+      const emailResult = await sendEmail({
         to: adminEmails,
+        category: "operations_digest",
         subject: `NNS Operations Digest — ${monthName} ${targetYear}`,
         html,
       });
+      emailStatus = emailResult.skipped ? "skipped" : emailResult.success ? "sent" : "failed";
     }
 
     return NextResponse.json({
@@ -148,6 +151,7 @@ export async function GET(req: NextRequest) {
       month: targetMonth,
       year: targetYear,
       recipients: adminEmails.length,
+      emailStatus,
     });
   } catch (error) {
     console.error("Monthly digest cron failed:", error);

@@ -57,6 +57,15 @@ import { PageSkeleton } from "@/components/skeletons/page-skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { PricingSchedulePanel } from "@/components/settings/pricing-schedule-panel";
 
+const EMAIL_UPDATE_OPTIONS = [
+  ["app_notifications", "App alerts", "Operational alerts sent to user account emails."],
+  ["sheet_updates", "Google Sheets updates", "Monthly sheet links, sharing reports, and import summaries."],
+  ["report_updates", "Report links", "Monthly report links requested by a user or manager."],
+  ["payroll_updates", "Payroll updates", "Payslips and payroll period notifications."],
+  ["operations_digest", "Operations digest", "Periodic summaries of operations activity."],
+  ["system_updates", "System updates", "Important service and maintenance announcements."],
+] as const;
+
 export default function SettingsPage() {
   const { user, profile, loading } = useAuth();
   const { addNotification } = useNotification();
@@ -118,10 +127,19 @@ export default function SettingsPage() {
   // Notification preferences
   const [notificationSettings, setNotificationSettings] = useState({
     email_notifications: true,
-    task_reminders: true,
-    invoice_alerts: true,
+    app_notifications: true,
+    sheet_updates: true,
+    report_updates: true,
+    payroll_updates: true,
+    operations_digest: true,
     system_updates: false,
   });
+  const [adminEmailPreferenceState, setAdminEmailPreferenceState] = useState({ updatesEnabled: true, disabledCategories: [] as string[] });
+  const [emailPolicySettings, setEmailPolicySettings] = useState({
+    updatesEnabled: true,
+    categories: { app_notifications: true, sheet_updates: true, report_updates: true, payroll_updates: true, operations_digest: true, system_updates: true },
+  });
+  const [emailPolicySaving, setEmailPolicySaving] = useState(false);
 
   // Security settings
   const [securitySettings, setSecuritySettings] = useState({
@@ -177,6 +195,7 @@ export default function SettingsPage() {
     fetch2FAStatus();
     if (["admin", "superadmin"].includes((profile?.role || "").toLowerCase())) {
       fetchEmailSettings();
+      fetchEmailPolicySettings();
     }
   }, [user, profile?.role]);
 
@@ -317,10 +336,44 @@ export default function SettingsPage() {
         const result = await response.json();
         if (result.data) {
           setNotificationSettings(result.data);
+          setAdminEmailPreferenceState({
+            updatesEnabled: result.adminUpdatesEnabled !== false,
+            disabledCategories: result.adminDisabledCategories || [],
+          });
         }
       }
     } catch (err) {
       console.error("Failed to fetch notification settings", err);
+    }
+  };
+
+  const fetchEmailPolicySettings = async () => {
+    try {
+      const response = await fetch("/api/settings/email-policy");
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.data) setEmailPolicySettings(result.data);
+    } catch (error) {
+      console.error("Failed to load admin email delivery policy", error);
+    }
+  };
+
+  const saveEmailPolicySettings = async () => {
+    setEmailPolicySaving(true);
+    try {
+      const response = await fetch("/api/settings/email-policy", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(emailPolicySettings),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not update email delivery controls.");
+      setEmailPolicySettings(result.data);
+      toast({ title: "Email delivery controls saved", description: "Administrator restrictions now apply to all app-generated update emails." });
+    } catch (error) {
+      toast({ title: "Could not save email controls", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" });
+    } finally {
+      setEmailPolicySaving(false);
     }
   };
 
@@ -1434,28 +1487,29 @@ If you lose access to your authenticator app, you can use these codes to sign in
               <Card>
                 <CardHeader className='pb-3'>
                   <CardTitle>Notification Preferences</CardTitle>
-                  <CardDescription>Choose which alerts should also arrive by email. In-app updates remain available in your notification inbox.</CardDescription>
+                  <CardDescription>Choose which operational email updates you want. Administrator-disabled categories cannot be delivered, even when enabled here.</CardDescription>
                 </CardHeader>
                 <CardContent className='space-y-4'>
+                  {!adminEmailPreferenceState.updatesEnabled && <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground'>Email updates are currently paused by an administrator. Your preferences are saved and will apply if delivery is re-enabled.</div>}
                   <div className='grid gap-3 sm:grid-cols-2'>
-                    {([
-                      ["email_notifications", "Email alerts", "Send eligible app notifications to your account email."],
-                      ["task_reminders", "Task updates", "Email when task activity needs your attention."],
-                      ["invoice_alerts", "Invoice updates", "Email about invoice activity."],
-                      ["system_updates", "System updates", "Email about maintenance and important service changes."],
-                    ] as const).map(([key, label, description]) => (
+                    {EMAIL_UPDATE_OPTIONS.map(([key, label, description]) => (
                       <div key={key} className='flex min-h-20 items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4'>
                         <div className='space-y-1'>
                           <Label>{label}</Label>
                           <p className='text-xs leading-relaxed text-muted-foreground'>{description}</p>
+                          {adminEmailPreferenceState.disabledCategories.includes(key) && <p className='text-xs font-medium text-amber-700 dark:text-amber-300'>Disabled by an administrator; this preference is saved for when it is re-enabled.</p>}
                         </div>
                         <Switch
                           checked={notificationSettings[key]}
-                          onCheckedChange={(checked) => setNotificationSettings({ ...notificationSettings, [key]: checked })}
+                          onCheckedChange={(checked) => setNotificationSettings((current) => ({ ...current, [key]: checked }))}
                           aria-label={label}
                         />
                       </div>
                     ))}
+                    <div className='flex min-h-20 items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4 sm:col-span-2'>
+                      <div className='space-y-1'><Label>All email updates</Label><p className='text-xs leading-relaxed text-muted-foreground'>Pause or resume all non-essential app updates for your account. Security and requested verification emails are unaffected.</p></div>
+                      <Switch checked={notificationSettings.email_notifications} onCheckedChange={(checked) => setNotificationSettings((current) => ({ ...current, email_notifications: checked }))} aria-label="All email updates" />
+                    </div>
                   </div>
                   <div className='flex justify-end'>
                     <Button
@@ -2185,6 +2239,27 @@ If you lose access to your authenticator app, you can use these codes to sign in
               (profile?.role || "").toLowerCase()
             ) && (
               <TabsContent value='email' className='min-w-0 space-y-4'>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Administrator email delivery controls</CardTitle>
+                    <CardDescription>Pause all non-essential update email or disable selected categories for every recipient. These controls override individual profile preferences. Security and account verification messages remain available.</CardDescription>
+                  </CardHeader>
+                  <CardContent className='space-y-4'>
+                    <div className='flex items-center justify-between gap-4 rounded-xl border p-4'>
+                      <div><Label>Allow email updates</Label><p className='mt-1 text-sm text-muted-foreground'>Master switch for operational and notification emails.</p></div>
+                      <Switch checked={emailPolicySettings.updatesEnabled} onCheckedChange={(checked) => setEmailPolicySettings((current) => ({ ...current, updatesEnabled: checked }))} aria-label="Allow email updates" />
+                    </div>
+                    <div className='grid gap-3 sm:grid-cols-2'>
+                      {EMAIL_UPDATE_OPTIONS.map(([key, label, description]) => (
+                        <div key={key} className='flex min-h-20 items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4'>
+                          <div className='space-y-1'><Label>{label}</Label><p className='text-xs leading-relaxed text-muted-foreground'>{description}</p></div>
+                          <Switch checked={emailPolicySettings.categories[key]} onCheckedChange={(checked) => setEmailPolicySettings((current) => ({ ...current, categories: { ...current.categories, [key]: checked } }))} aria-label={`Allow ${label}`} />
+                        </div>
+                      ))}
+                    </div>
+                    <div className='flex justify-end'><Button onClick={saveEmailPolicySettings} disabled={emailPolicySaving}>{emailPolicySaving ? <><Loader2 className='mr-2 h-4 w-4 animate-spin' />Saving…</> : <><Save className='mr-2 h-4 w-4' />Save delivery controls</>}</Button></div>
+                  </CardContent>
+                </Card>
                 <Card>
                   <CardHeader>
                     <CardTitle className='flex items-center gap-2'>

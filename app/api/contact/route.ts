@@ -52,6 +52,7 @@ export async function POST(request: NextRequest) {
 
     const result = await sendEmail({
       to: process.env.CONTACT_EMAIL_TO || "hello@macm.dev",
+      category: "transactional",
       replyTo: email,
       subject: `Contact Form: ${subject}`,
       preheader: `New message from ${name}`,

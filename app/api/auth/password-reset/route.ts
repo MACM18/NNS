@@ -60,6 +60,7 @@ export async function POST(request: NextRequest) {
         const resetUrl = `${baseUrl}/auth/password-update?token=${encodeURIComponent(rawToken)}`;
         const greeting = user.profile?.fullName ? `Hello ${escapeHtml(user.profile.fullName)},` : "Hello,";
         const mail = await sendEmail({
+          category: "security",
           to: user.email,
           subject: "Reset your NNS Enterprise password",
           preheader: "Use this secure link to choose a new password.",
