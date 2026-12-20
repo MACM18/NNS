@@ -118,7 +118,7 @@ export async function GET(req: NextRequest) {
     }
     await prisma.googleSheetAutoSyncRun.update({
       where: { id: run.id },
-      data: { status: result?.issueSummaries.length ? "warning" : "success", finishedAt: new Date(), summaryEmailStatus: report.status, summaryEmailError: "error" in report ? report.error : null, summaryEmailSentAt: "sentAt" in report ? report.sentAt : null },
+      data: { status: result?.issueSummaries?.length ? "warning" : "success", finishedAt: new Date(), summaryEmailStatus: report.status, summaryEmailError: "error" in report ? report.error : null, summaryEmailSentAt: "sentAt" in report ? report.sentAt : null },
     });
     return NextResponse.json({ ok: true, connectionId: newestConnection.id, total: result?.total ?? 0, summaryEmailStatus: report.status });
   } catch (error) {

@@ -6,6 +6,35 @@ import { TextEncoder, TextDecoder } from "util";
 global.TextEncoder = TextEncoder;
 global.TextDecoder = TextDecoder;
 
+// jsdom does not implement matchMedia, but responsive hooks use it during
+// mount. Keep the result tied to the test viewport so responsive components
+// can be exercised without each test installing its own partial mock.
+if (typeof window !== "undefined" && !window.matchMedia) {
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    writable: true,
+    value: (query) => {
+      const maxWidth = query.match(/max-width:\s*(\d+)px/i);
+      const minWidth = query.match(/min-width:\s*(\d+)px/i);
+      const matches = Boolean(
+        (!maxWidth || window.innerWidth <= Number(maxWidth[1])) &&
+        (!minWidth || window.innerWidth >= Number(minWidth[1])),
+      );
+      const mediaQueryList = {
+        matches,
+        media: query,
+        onchange: null,
+        addListener: () => undefined,
+        removeListener: () => undefined,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+        dispatchEvent: () => true,
+      };
+      return mediaQueryList;
+    },
+  });
+}
+
 // Mock Next.js router
 jest.mock("next/navigation", () => ({
   useRouter() {

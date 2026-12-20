@@ -618,7 +618,9 @@ describe("Payroll Service", () => {
         createdBy: { id: "user1", fullName: "Admin" },
       });
 
-      const result = await markPayrollAsPaid("period1");
+      const result = await markPayrollAsPaid("period1", undefined, {
+        paymentMethod: "bank_transfer",
+      });
 
       expect(result.status).toBe("paid");
     });

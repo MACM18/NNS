@@ -5,7 +5,11 @@ import prisma from "@/lib/prisma";
 import { reconcileSheetAutoSync } from "@/lib/google-sheet-auto-sync";
 import { syncConnectionForCron } from "@/app/dashboard/integrations/google-sheets/actions";
 
-jest.mock("@/lib/prisma", () => ({ __esModule: true, default: { googleSheetAutoSyncRun: { createMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() } } }));
+jest.mock("@/lib/prisma", () => ({ __esModule: true, default: {
+  googleSheetAutoSyncRun: { createMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
+  googleSheetMonthlySettings: { findUnique: jest.fn().mockResolvedValue({ adminEmail: null }) },
+  profile: { findMany: jest.fn().mockResolvedValue([]) },
+} }));
 jest.mock("@/lib/google-sheet-auto-sync", () => ({ reconcileSheetAutoSync: jest.fn() }));
 jest.mock("@/app/dashboard/integrations/google-sheets/actions", () => ({ syncConnectionForCron: jest.fn() }));
 
@@ -23,7 +27,7 @@ describe("scheduled Google Sheet import claiming", () => {
     jest.clearAllMocks();
     process.env.CRON_SECRET = "cron-secret";
     reconcileMock.mockResolvedValue({ settings: { enabled: true, dailyTime: "02:00" }, clock: { localTime: "02:01", localDate: "2026-10-04" }, newestConnection: { id: "connection-id", autoSyncEnabled: true } });
-    syncMock.mockResolvedValue({ total: 12 });
+    syncMock.mockResolvedValue({ total: 12, insertedCount: 0, updatedCount: 0, removedCount: 0, skippedCount: 0, hardwareUpdated: 0, issueSummaries: [] });
     updateMock.mockResolvedValue({});
   });
   afterAll(() => {
@@ -47,6 +51,6 @@ describe("scheduled Google Sheet import claiming", () => {
     expect(response.status).toBe(200);
     expect(createManyMock).toHaveBeenCalledWith({ data: [{ localDate: "2026-10-04", connectionId: "connection-id" }], skipDuplicates: true });
     expect(syncMock).toHaveBeenCalledWith("connection-id", "cron-secret");
-    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "run-id" }, data: { status: "success", finishedAt: expect.any(Date) } }));
+    expect(updateMock).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "run-id" }, data: expect.objectContaining({ status: "success", finishedAt: expect.any(Date), summaryEmailStatus: "skipped" }) }));
   });
 });

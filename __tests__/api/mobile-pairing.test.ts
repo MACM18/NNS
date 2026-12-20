@@ -26,10 +26,13 @@ jest.mock("@/lib/mobile-auth", () => ({ createMobileSessionInTransaction: (...ar
 
 const rawToken = "a".repeat(43);
 const tokenHash = createHash("sha256").update(rawToken, "utf8").digest("hex");
+const deviceKey = "b".repeat(64);
+const deviceKeyHash = createHash("sha256").update(deviceKey, "utf8").digest("hex");
 const pairing = {
   id: "a4f08bf0-5349-4a8c-9ded-7f86aa18a817",
   userId: "user-1",
   tokenHash,
+  deviceKeyHash: null as string | null,
   deviceName: "NNS Enterprise Android",
   expiresAt: new Date(Date.now() + 60_000),
   claimedAt: null as Date | null,
@@ -60,7 +63,7 @@ describe("mobile QR pairing API", () => {
   });
 
   it("shows the account identity after one valid scan and claims the request once", async () => {
-    const response = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceName: "Field phone" }));
+    const response = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceKey, deviceName: "Field phone" }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ fullName: "Test User", email: "test@example.com" });
     expect(mockPairingUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
@@ -69,45 +72,45 @@ describe("mobile QR pairing API", () => {
     }));
 
     mockPairingUpdateMany.mockResolvedValueOnce({ count: 0 });
-    const reused = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken }));
+    const reused = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(reused.status).toBe(409);
   });
 
   it("rejects invalid and expired QR codes before claiming them", async () => {
     mockPairingFindUnique.mockResolvedValueOnce({ ...pairing, tokenHash: "0".repeat(64) });
-    const invalid = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken }));
+    const invalid = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(invalid.status).toBe(410);
     expect(mockPairingUpdateMany).not.toHaveBeenCalled();
 
     mockPairingFindUnique.mockResolvedValueOnce({ ...pairing, expiresAt: new Date(Date.now() - 1) });
-    const expired = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken }));
+    const expired = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(expired.status).toBe(410);
     expect(mockPairingUpdateMany).not.toHaveBeenCalled();
   });
 
   it("creates the normal mobile session only after confirmation and consumes the QR once", async () => {
-    mockPairingFindUnique.mockResolvedValue({ ...pairing, claimedAt: new Date() });
-    const response = await confirmPairing(request("/api/mobile/auth/pairing/confirm", { requestId: pairing.id, token: rawToken }));
+    mockPairingFindUnique.mockResolvedValue({ ...pairing, deviceKeyHash, claimedAt: new Date() });
+    const response = await confirmPairing(request("/api/mobile/auth/pairing/confirm", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       user: { id: "user-1", email: "test@example.com", fullName: "Test User", role: "admin" },
       accessToken: "access", refreshToken: "refresh",
     });
-    expect(mockCreateSessionInTransaction).toHaveBeenCalledWith("user-1", 4, pairing.deviceName, mockTransaction);
+    expect(mockCreateSessionInTransaction).toHaveBeenCalledWith("user-1", 4, pairing.deviceName, mockTransaction, pairing.id);
     expect(mockPairingUpdateMany).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ id: pairing.id, tokenHash, claimedAt: { not: null }, confirmedAt: null, cancelledAt: null }),
       data: expect.objectContaining({ confirmedAt: expect.any(Date) }),
     }));
 
     mockPairingUpdateMany.mockResolvedValueOnce({ count: 0 });
-    const reused = await confirmPairing(request("/api/mobile/auth/pairing/confirm", { requestId: pairing.id, token: rawToken }));
+    const reused = await confirmPairing(request("/api/mobile/auth/pairing/confirm", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(reused.status).toBe(410);
     expect(mockCreateSessionInTransaction).toHaveBeenCalledTimes(1);
   });
 
   it("rate-limits pairing attempts", async () => {
     mockAllowAttempt.mockResolvedValue(false);
-    const response = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken }));
+    const response = await claimPairing(request("/api/mobile/auth/pairing/claim", { requestId: pairing.id, token: rawToken, deviceKey }));
     expect(response.status).toBe(429);
     expect(mockPairingFindUnique).not.toHaveBeenCalled();
   });

@@ -63,7 +63,7 @@ describe("version-level public report access", () => {
     };
     db.$transaction.mockImplementation((callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx));
     tx.monthlyReport.findUnique.mockResolvedValue({ currentVersionId: "version-2" });
-    await expect(deleteMonthlyReportVersion("report-1", "version-2")).rejects.toThrow("Publish another version");
+    await expect(deleteMonthlyReportVersion("report-1", "version-2")).rejects.toThrow("Unpublish this version before deleting it.");
     tx.monthlyReport.findUnique.mockResolvedValue({ currentVersionId: "version-3" });
     tx.monthlyReportVersion.findFirst.mockResolvedValue({ id: "version-2", version: 2, shareActive: true });
     await expect(deleteMonthlyReportVersion("report-1", "version-2")).rejects.toThrow("Stop sharing");
