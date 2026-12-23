@@ -107,9 +107,9 @@ export default function MobileLineDetailScreen() {
   return <SafeAreaView style={styles.safe}>
     <StatusBar style={resolvedMode === "dark" ? "light" : "dark"} />
     <View style={styles.topBar}>
-      <Button compact mode="text" icon="arrow-left" onPress={() => router.back()} textColor={palette.blue}>Back</Button>
+      <Button compact mode="text" icon={({ color, size }) => <ActionGlyph name="back" color={color} size={size} />} onPress={() => router.back()} textColor={palette.blue}>Back</Button>
       <Text style={styles.topTitle}>Line details</Text>
-      <Button compact mode="text" icon="pencil-outline" onPress={editLine} disabled={!line} textColor={palette.blue}>Edit</Button>
+      <Button compact mode="text" icon={({ color, size }) => <ActionGlyph name="edit" color={color} size={size} />} onPress={editLine} disabled={!line} textColor={palette.blue}>Edit</Button>
     </View>
     {loading ? <View style={styles.center}><ActivityIndicator color={palette.blue} /><Text style={styles.muted}>Loading line…</Text></View> : line ? <ScrollView contentContainerStyle={styles.content}>
       <Card mode="contained" style={styles.hero}>
@@ -135,9 +135,24 @@ export default function MobileLineDetailScreen() {
           </View>) : <Text style={styles.muted}>No earlier edits are recorded.</Text> : null}
         </Card.Content>
       </Card>
-      <Button mode="contained" icon="pencil-outline" buttonColor={palette.blue} textColor={resolvedMode === "dark" ? "#172019" : "#fffaf1"} onPress={editLine} style={styles.editButton}>Edit line</Button>
+      <Button mode="contained" icon={({ color, size }) => <ActionGlyph name="edit" color={color} size={size} />} buttonColor={palette.blue} textColor={resolvedMode === "dark" ? "#172019" : "#fffaf1"} onPress={editLine} style={styles.editButton}>Edit line</Button>
     </ScrollView> : <View style={styles.center}><Text style={styles.sectionTitle}>Line unavailable</Text><Text style={styles.muted}>{message || "This line could not be found."}</Text><Button onPress={() => router.back()} textColor={palette.blue}>Go back</Button></View>}
   </SafeAreaView>;
+}
+
+function ActionGlyph({ name, color, size }: { name: "back" | "edit"; color: string; size: number }) {
+  const length = Math.max(16, size);
+  if (name === "back") {
+    return <View style={{ width: length, height: length, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ position: "absolute", left: 3, width: length - 5, height: 2, borderRadius: 2, backgroundColor: color }} />
+      <View style={{ position: "absolute", left: 3, top: length / 2 - 5, width: 8, height: 2, borderRadius: 2, backgroundColor: color, transform: [{ rotate: "-45deg" }] }} />
+      <View style={{ position: "absolute", left: 3, top: length / 2 + 3, width: 8, height: 2, borderRadius: 2, backgroundColor: color, transform: [{ rotate: "45deg" }] }} />
+    </View>;
+  }
+  return <View style={{ width: length, height: length, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: length * 0.72, height: Math.max(2, length * 0.14), borderRadius: 2, backgroundColor: color, transform: [{ rotate: "-45deg" }] }} />
+    <View style={{ position: "absolute", right: 1, top: 1, width: Math.max(4, length * 0.28), height: Math.max(4, length * 0.28), borderWidth: 1.5, borderColor: color, borderRadius: 1 }} />
+  </View>;
 }
 
 function Length({ label, value, styles }: { label: string; value: number; styles: ReturnType<typeof makeStyles> }) {
