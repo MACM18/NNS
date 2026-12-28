@@ -12,6 +12,7 @@ import {
   CheckCircle,
   Clock,
   TrendingUp,
+  Activity,
 } from "lucide-react";
 import { AddTelephoneLineModal } from "@/components/modals/add-telephone-line-modal";
 import { MonthYearPicker } from "@/components/ui/month-year-picker";
@@ -211,37 +212,37 @@ export default function Dashboard() {
     totalLines > 0 ? Math.round((completedLines / totalLines) * 100) : 0;
 
   return (
-    <div className="min-w-0 space-y-4 2xl:space-y-6">
+    <div className="min-w-0 space-y-3.5 2xl:space-y-4">
       {loading ? (
         <DashboardSkeleton />
       ) : (
         <>
-          {/* Header section with Picker and actions */}
-          <div className="flex min-w-0 flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <header className="flex min-w-0 flex-col gap-2.5 border-b border-border/60 pb-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <h1 className="text-2xl font-extrabold tracking-tight 2xl:text-3xl bg-clip-text text-transparent bg-linear-to-r from-foreground via-foreground/90 to-muted-foreground">
-                Dashboard
+              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">NNS Enterprise · Overview</p>
+              <h1 className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
+                Operations dashboard
               </h1>
-              <p className="mt-0.5 text-xs text-muted-foreground 2xl:text-sm">
-                Overview and statistics for NNS Telecom operations
+              <p className="mt-1 text-xs text-muted-foreground">
+                Monthly performance, field activity, and stock at a glance
               </p>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
               <MonthYearPicker
                 date={selectedDate}
                 onDateChange={setSelectedDate}
-                className="h-9 w-full text-xs sm:w-[170px] 2xl:w-[190px]"
+                className="h-8 w-full text-xs sm:w-[155px]"
               />
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={fetchDashboardData}
                   disabled={isRefreshing}
-                  className="flex-1 sm:flex-none h-9"
+                  className="h-8 flex-1 px-2.5 text-xs sm:flex-none"
                 >
                   <RefreshCw
-                    className={`mr-2 h-4 w-4 ${
+                    className={`mr-1.5 h-3.5 w-3.5 ${
                       isRefreshing ? "animate-spin" : ""
                     }`}
                   />
@@ -249,17 +250,25 @@ export default function Dashboard() {
                 </Button>
                 <Button
                   onClick={() => setOpenTelephoneLineModal(true)}
-                  className="flex-1 sm:flex-none h-9 glass-button"
+                  className="glass-button h-8 flex-1 px-2.5 text-xs sm:flex-none"
                 >
-                  <Plus className="mr-2 h-4 w-4" />
+                  <Plus className="mr-1.5 h-3.5 w-3.5" />
                   Add Line
                 </Button>
               </div>
             </div>
-          </div>
+          </header>
 
-          {/* Premium KPI Cards Row (5 Cards) */}
-          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:gap-4">
+          <section aria-label="Monthly key figures" className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
+            <KpiCard
+              title="Total Lines"
+              value={totalLines.toLocaleString()}
+              icon={Activity}
+              color="blue"
+              subtitle="Recorded this month"
+              isLoading={isRefreshing}
+              delay={0}
+            />
             <KpiCard
               title="Completed"
               value={completedLines.toLocaleString()}
@@ -268,7 +277,7 @@ export default function Dashboard() {
               ringValue={completionRate}
               subtitle="Fiber lines done"
               isLoading={isRefreshing}
-              delay={0}
+              delay={40}
             />
             <KpiCard
               title="Install Queue"
@@ -277,7 +286,7 @@ export default function Dashboard() {
               color="amber"
               subtitle={`${pendingLines} pending · ${inProgressLines} active`}
               isLoading={isRefreshing}
-              delay={100}
+              delay={80}
             />
             <KpiCard
               title="Cable Inventory"
@@ -286,7 +295,7 @@ export default function Dashboard() {
               color="blue"
               subtitle={`${drumStats.activeDrumsCount} active drums`}
               isLoading={isRefreshing}
-              delay={200}
+              delay={120}
             />
             <KpiCard
               title="Monthly Revenue"
@@ -297,36 +306,33 @@ export default function Dashboard() {
               color="purple"
               subtitle="90% invoice A estimate"
               isLoading={isRefreshing}
-              delay={400}
+              delay={160}
             />
-          </div>
+          </section>
 
-          {/* Bento Grid layout for charts & logs */}
-          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12 2xl:gap-6">
-            {/* Row 1: Interactive Charts */}
-            <div className="min-w-0 xl:col-span-8 animate-fade-in-up" style={{ animationDelay: "200ms" }}>
+          <section aria-label="Performance and status" className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-8">
               <RevenueChart data={revenueTrend} isLoading={isRefreshing} />
             </div>
-
-            <div className="min-w-0 xl:col-span-4 animate-fade-in-up" style={{ animationDelay: "300ms" }}>
+            <div className="min-w-0 xl:col-span-4">
               <StatusDonut data={statusBreakdown} isLoading={isRefreshing} />
             </div>
+          </section>
 
-            {/* Row 2: Active Inventory & Activity Feed */}
-            <div className="min-w-0 xl:col-span-6 animate-fade-in-up" style={{ animationDelay: "400ms" }}>
+          <section aria-label="Field operations" className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-5">
               <ActiveDrums data={activeDrumsList} isLoading={isRefreshing} />
             </div>
-
-            <div className="min-w-0 xl:col-span-6 animate-fade-in-up" style={{ animationDelay: "500ms" }}>
+            <div className="min-w-0 xl:col-span-7">
               <ActivityFeed activities={recentActivities} isLoading={isRefreshing} />
             </div>
+          </section>
 
-            {/* Row 3: Top Workers, System Alerts & Quick Actions */}
-            <div className="min-w-0 xl:col-span-4 animate-fade-in-up" style={{ animationDelay: "600ms" }}>
+          <section aria-label="Team and attention items" className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-12">
+            <div className="min-w-0 xl:col-span-5">
               <TopWorkersChart data={topWorkers} isLoading={isRefreshing} />
             </div>
-
-            <div className="min-w-0 xl:col-span-4 animate-fade-in-up" style={{ animationDelay: "700ms" }}>
+            <div className="min-w-0 xl:col-span-4">
               <SystemAlerts
                 drumStats={drumStats}
                 invoiceStats={invoiceStats}
@@ -334,10 +340,10 @@ export default function Dashboard() {
               />
             </div>
 
-            <div className="min-w-0 xl:col-span-4 animate-fade-in-up" style={{ animationDelay: "800ms" }}>
+            <div className="min-w-0 xl:col-span-3">
               <QuickActions />
             </div>
-          </div>
+          </section>
         </>
       )}
       <AddTelephoneLineModal

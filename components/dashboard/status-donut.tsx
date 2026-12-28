@@ -49,15 +49,15 @@ export function StatusDonut({ data, isLoading = false }: StatusDonutProps) {
 
   return (
     <Card className="glass-card min-w-0 hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="p-4 pb-2 2xl:p-6 2xl:pb-2">
-        <CardTitle className="text-sm 2xl:text-base">Status Breakdown</CardTitle>
-        <CardDescription className="text-xs 2xl:text-sm">Line completion overview</CardDescription>
+      <CardHeader className="p-3 pb-1.5">
+        <CardTitle className="text-[11px] font-bold uppercase tracking-[0.12em]">Status breakdown</CardTitle>
+        <CardDescription className="text-[10px]">Line completion overview</CardDescription>
       </CardHeader>
-      <CardContent className="min-w-0 p-4 pt-0 2xl:p-6 2xl:pt-0">
+      <CardContent className="min-w-0 p-3 pt-0">
         {isLoading ? (
-          <div className="h-[210px] 2xl:h-[260px] bg-muted/30 animate-pulse rounded-lg" />
+          <div className="h-[190px] bg-muted/30 animate-pulse rounded-lg" />
         ) : (
-          <div className="h-[210px] 2xl:h-[260px] w-full flex flex-col items-center">
+          <div className="h-[190px] w-full flex flex-col items-center">
             <div className="relative min-h-0 w-full flex-1">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>

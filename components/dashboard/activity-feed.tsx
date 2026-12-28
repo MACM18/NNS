@@ -32,14 +32,14 @@ const statusConfig: Record<string, { variant: "default" | "secondary" | "destruc
 export function ActivityFeed({ activities, isLoading = false }: ActivityFeedProps) {
   return (
     <Card className="glass-card flex h-full min-w-0 flex-col hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="p-4 pb-2 2xl:p-6 2xl:pb-3">
+      <CardHeader className="p-3 pb-1.5">
         <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-sm 2xl:text-base">Recent Activity</CardTitle>
+          <Activity className="h-3.5 w-3.5 text-muted-foreground" />
+          <CardTitle className="text-[11px] font-bold uppercase tracking-[0.12em]">Recent activity</CardTitle>
         </div>
-        <CardDescription className="text-xs 2xl:text-sm">Latest telecom operations</CardDescription>
+        <CardDescription className="text-[10px]">Latest field updates</CardDescription>
       </CardHeader>
-      <CardContent className="max-h-[260px] min-h-0 flex-1 overflow-y-auto p-4 pt-0 2xl:max-h-[320px] 2xl:p-6 2xl:pt-0">
+      <CardContent className="max-h-[230px] min-h-0 flex-1 overflow-y-auto p-3 pt-0">
         {isLoading ? (
           <div className="space-y-4">
             {Array.from({ length: 5 }).map((_, i) => (

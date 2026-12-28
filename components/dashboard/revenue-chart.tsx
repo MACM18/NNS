@@ -62,12 +62,12 @@ export function RevenueChart({ data, isLoading = false }: RevenueChartProps) {
 
   return (
     <Card className="glass-card min-w-0 hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="flex flex-col gap-2 p-4 pb-2 sm:flex-row sm:items-center sm:justify-between 2xl:p-6 2xl:pb-2">
+      <CardHeader className="flex flex-col gap-2 p-3 pb-1.5 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <CardTitle className="text-sm 2xl:text-base">
+          <CardTitle className="text-[11px] font-bold uppercase tracking-[0.12em]">
             {isRevenue ? "Revenue Trend" : "Cable Deployed"}
           </CardTitle>
-          <CardDescription className="text-xs 2xl:text-sm">
+          <CardDescription className="text-[10px]">
             {isRevenue ? "Monthly revenue projection (90%)" : "Meters of cable installed"}
           </CardDescription>
         </div>
@@ -96,11 +96,11 @@ export function RevenueChart({ data, isLoading = false }: RevenueChartProps) {
           </button>
         </div>
       </CardHeader>
-      <CardContent className="p-4 pt-0 2xl:p-6 2xl:pt-0">
+      <CardContent className="p-3 pt-0">
         {isLoading ? (
-          <div className="h-[210px] 2xl:h-[260px] bg-muted/30 animate-pulse rounded-lg" />
+          <div className="h-[190px] bg-muted/30 animate-pulse rounded-lg" />
         ) : (
-          <div className="h-[210px] 2xl:h-[260px] w-full">
+          <div className="h-[190px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
                 <defs>

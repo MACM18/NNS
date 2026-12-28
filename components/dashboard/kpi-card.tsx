@@ -79,18 +79,18 @@ export function KpiCard({
 
   return (
     <Card
-      className={`glass-card border-l-4 ${colors.border} hover:-translate-y-1 ${colors.glow} hover:shadow-lg transition-all duration-300 overflow-hidden ${
+      className={`glass-card border-l-2 ${colors.border} ${colors.glow} hover:shadow-md transition-shadow duration-200 overflow-hidden ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
       } transition-all duration-500`}
     >
-      <CardContent className="p-3.5 2xl:p-5">
+      <CardContent className="p-2.5 sm:p-3">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
-            <div className="mb-1 flex min-w-0 items-center gap-1.5 2xl:gap-2">
-              <div className={`shrink-0 rounded-lg p-1.5 ${colors.bg}`}>
-                <Icon className={`h-3.5 w-3.5 2xl:h-4 2xl:w-4 ${colors.icon}`} />
+            <div className="mb-1 flex min-w-0 items-center gap-1.5">
+              <div className={`shrink-0 rounded-md p-1 ${colors.bg}`}>
+                <Icon className={`h-3.5 w-3.5 ${colors.icon}`} />
               </div>
-              <p title={title} className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-normal text-muted-foreground 2xl:text-xs 2xl:tracking-wide">
+              <p title={title} className="min-w-0 truncate text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground sm:text-[10px]">
                 {title}
               </p>
             </div>
@@ -98,18 +98,18 @@ export function KpiCard({
               {isLoading ? (
                 <div className="h-8 w-24 bg-muted animate-pulse rounded" />
               ) : (
-                <p title={fullValue ?? String(value)} aria-label={fullValue ?? String(value)} className="truncate text-xl font-extrabold tabular-nums tracking-tight 2xl:text-2xl">
+                <p title={fullValue ?? String(value)} aria-label={fullValue ?? String(value)} className="truncate text-lg font-bold tabular-nums tracking-tight sm:text-xl">
                   {value}
                 </p>
               )}
             </div>
             {subtitle && (
-              <p title={subtitle} className="mt-1 truncate text-[11px] text-muted-foreground 2xl:text-xs">
+              <p title={subtitle} className="mt-0.5 truncate text-[10px] text-muted-foreground">
                 {subtitle}
               </p>
             )}
             {change !== undefined && (
-              <div className="mt-1.5 flex min-w-0 items-center gap-1">
+              <div className="mt-1 flex min-w-0 items-center gap-1">
                 {change >= 0 ? (
                   <ArrowUpRight className="h-3.5 w-3.5 text-green-500 shrink-0" />
                 ) : (

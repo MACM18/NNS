@@ -51,27 +51,27 @@ export function QuickActions() {
 
   return (
     <Card className="glass-card h-full min-w-0 hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="p-4 pb-2 2xl:p-6 2xl:pb-3">
-        <CardTitle className="text-sm 2xl:text-base">Quick Actions</CardTitle>
-        <CardDescription className="text-xs 2xl:text-sm">Common tasks and shortcuts</CardDescription>
+      <CardHeader className="p-3 pb-1.5">
+        <CardTitle className="text-[11px] font-bold uppercase tracking-[0.12em]">Quick actions</CardTitle>
+        <CardDescription className="text-[10px]">Common tasks and shortcuts</CardDescription>
       </CardHeader>
-      <CardContent className="p-4 pt-0 2xl:p-6 2xl:pt-0">
-        <div className="flex flex-col gap-2">
+      <CardContent className="p-3 pt-0">
+        <div className="flex flex-col gap-1.5">
           {actions.map((action) => (
             <button
               key={action.title}
               onClick={() => router.push(action.href)}
-              className="group flex items-center justify-between rounded-xl p-2.5 2xl:p-3 border border-border/40 hover:border-border/80 hover:bg-muted/40 transition-all duration-200 hover:-translate-y-0.5 text-left w-full"
+              className="group flex w-full items-center justify-between rounded-lg border border-border/50 p-2 text-left transition-colors hover:border-border hover:bg-muted/40"
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className={`p-1.5 2xl:p-2 rounded-xl ${action.bgColor} transition-colors duration-200 shrink-0`}>
-                  <action.icon className={`h-4.5 w-4.5 ${action.color}`} />
+              <div className="flex min-w-0 items-center gap-2">
+                <div className={`shrink-0 rounded-lg p-1.5 ${action.bgColor} transition-colors duration-200`}>
+                  <action.icon className={`h-4 w-4 ${action.color}`} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold leading-none text-foreground 2xl:text-sm">
+                  <p className="text-[11px] font-semibold leading-none text-foreground">
                     {action.title}
                   </p>
-                  <p className="mt-1 truncate text-[11px] leading-none text-muted-foreground 2xl:mt-1.5 2xl:text-xs">
+                  <p className="mt-1 truncate text-[10px] leading-none text-muted-foreground">
                     {action.description}
                   </p>
                 </div>

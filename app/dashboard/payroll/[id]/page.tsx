@@ -483,7 +483,7 @@ export default function PayrollPeriodDetailPage({
             </Link>
           </Button>
           <div>
-            <h2 className='text-3xl font-bold tracking-tight'>{period.name}</h2>
+            <h1 className='text-3xl font-bold tracking-tight'>{period.name}</h1>
             <p className='text-muted-foreground'>
               {format(new Date(period.startDate), "MMM d")} -{" "}
               {format(new Date(period.endDate), "MMM d, yyyy")}

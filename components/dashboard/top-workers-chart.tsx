@@ -52,22 +52,22 @@ const CustomTooltip = ({ active, payload }: any) => {
 export function TopWorkersChart({ data, isLoading = false }: TopWorkersChartProps) {
   return (
     <Card className="glass-card min-w-0 hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="p-4 pb-2 2xl:p-6 2xl:pb-2">
+      <CardHeader className="p-3 pb-1.5">
         <div className="flex items-center gap-2">
-          <Users className="h-4 w-4 text-muted-foreground" />
-          <CardTitle className="text-sm 2xl:text-base">Top Workers</CardTitle>
+          <Users className="h-3.5 w-3.5 text-muted-foreground" />
+          <CardTitle className="text-[11px] font-bold uppercase tracking-[0.12em]">Top workers</CardTitle>
         </div>
-        <CardDescription className="text-xs 2xl:text-sm">By completed lines this month</CardDescription>
+        <CardDescription className="text-[10px]">Completed lines this month</CardDescription>
       </CardHeader>
-      <CardContent className="min-w-0 p-4 pt-0 2xl:p-6 2xl:pt-0">
+      <CardContent className="min-w-0 p-3 pt-0">
         {isLoading ? (
-          <div className="h-[195px] 2xl:h-[240px] bg-muted/30 animate-pulse rounded-lg" />
+          <div className="h-[180px] bg-muted/30 animate-pulse rounded-lg" />
         ) : data.length === 0 ? (
-          <div className="h-[195px] 2xl:h-[240px] flex items-center justify-center text-sm text-muted-foreground">
+          <div className="h-[180px] flex items-center justify-center text-xs text-muted-foreground">
             No worker data available
           </div>
         ) : (
-          <div className="h-[195px] 2xl:h-[240px] w-full">
+          <div className="h-[180px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={data}

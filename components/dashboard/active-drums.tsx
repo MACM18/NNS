@@ -24,22 +24,22 @@ export function ActiveDrums({ data, isLoading = false }: ActiveDrumsProps) {
 
   return (
     <Card className="glass-card flex h-full min-w-0 flex-col hover:shadow-md transition-shadow duration-300">
-      <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 p-4 pb-2 2xl:p-6 2xl:pb-3">
+      <CardHeader className="flex shrink-0 flex-row items-center justify-between gap-2 p-3 pb-1.5">
         <div className="min-w-0">
-          <CardTitle className="flex items-center gap-2 text-sm 2xl:text-base">
-            <Package className="h-4.5 w-4.5 text-muted-foreground" />
-            Active Drum Inventory
+          <CardTitle className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em]">
+            <Package className="h-3.5 w-3.5 text-muted-foreground" />
+            Active drum inventory
           </CardTitle>
-          <CardDescription className="text-xs 2xl:text-sm">Status of currently deployed cable drums</CardDescription>
+          <CardDescription className="text-[10px]">Currently deployed cable drums</CardDescription>
         </div>
         <button
           onClick={() => router.push("/dashboard/inventory")}
-          className="shrink-0 text-xs font-semibold text-primary hover:underline"
+          className="shrink-0 text-[10px] font-semibold text-primary hover:underline"
         >
           View All
         </button>
       </CardHeader>
-      <CardContent className="max-h-[260px] min-h-0 flex-1 overflow-y-auto p-4 pt-0 2xl:max-h-[320px] 2xl:p-6 2xl:pt-0">
+      <CardContent className="max-h-[230px] min-h-0 flex-1 overflow-y-auto p-3 pt-0">
         {isLoading ? (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
@@ -53,7 +53,7 @@ export function ActiveDrums({ data, isLoading = false }: ActiveDrumsProps) {
             <p className="text-xs mt-1">Drums appear here when added to inventory</p>
           </div>
         ) : (
-          <div className="space-y-2.5 2xl:space-y-3.5">
+          <div className="space-y-1.5">
             {data.map((drum) => {
               const remainingPercent = drum.initial_quantity > 0
                 ? (drum.current_quantity / drum.initial_quantity) * 100
@@ -72,7 +72,7 @@ export function ActiveDrums({ data, isLoading = false }: ActiveDrumsProps) {
                 <div
                   key={drum.id}
                   onClick={() => router.push("/dashboard/inventory")}
-                  className="p-2.5 2xl:p-3 rounded-xl border border-border/40 bg-card/40 hover:bg-muted/30 hover:border-border/80 transition-all duration-200 cursor-pointer flex flex-col gap-2.5"
+                  className="flex cursor-pointer flex-col gap-2 rounded-lg border border-border/50 bg-card/40 p-2 transition-colors hover:border-border hover:bg-muted/30"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
