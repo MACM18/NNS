@@ -17,7 +17,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       <SidebarInset className='flex min-h-screen flex-1 flex-col bg-background'>
         <Header />
         <main className='flex-1 overflow-auto px-3 pb-6 pt-4 sm:px-6'>
-          <div className='mx-auto flex w-full max-w-7xl flex-col gap-6'>
+          <div className='flex w-full min-w-0 flex-col gap-6'>
             {children}
           </div>
         </main>

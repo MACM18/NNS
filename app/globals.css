@@ -335,9 +335,10 @@
   }
 }
 
-/* Shared compact business-workspace styling for every dashboard route. */
+/* Shared dense business-workspace styling for every dashboard route. */
 .dashboard-viewport {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  --dashboard-space: 0.625rem;
 }
 
 @supports (padding-top: env(safe-area-inset-top)) {
@@ -350,40 +351,153 @@
   }
 }
 
-.dashboard-viewport > div > :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
-  margin-top: 0.875rem;
+.dashboard-viewport :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
+  margin-top: var(--dashboard-space);
 }
 
 .dashboard-viewport h1 {
-  font-size: clamp(1.25rem, 1.4vw, 1.5rem);
-  line-height: 1.3;
+  font-size: clamp(1.05rem, 1.2vw, 1.25rem);
+  line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
+.dashboard-viewport h1 + p {
+  display: none;
+}
+
 .dashboard-viewport [data-card-title] {
-  font-size: 0.95rem;
-  line-height: 1.4;
+  font-size: 0.8125rem;
+  line-height: 1.25;
 }
 
-.dashboard-viewport [data-card-header].p-6 {
-  padding: 1rem 1rem 0.75rem;
+.dashboard-viewport :is([data-card-header], [data-card-content], [data-card-footer]) {
+  padding: 0.625rem 0.75rem;
 }
 
-.dashboard-viewport [data-card-content].p-6 {
-  padding: 1rem;
-}
-
-.dashboard-viewport [data-card-content].p-6.pt-0 {
+.dashboard-viewport :is([data-card-content], [data-card-footer]).pt-0 {
   padding-top: 0;
 }
 
-.dashboard-viewport [data-card-footer].p-6 {
-  padding: 1rem;
+.dashboard-viewport [data-card-header] {
+  row-gap: 0.25rem;
 }
 
-.dashboard-viewport [data-card-footer].p-6.pt-0 {
-  padding-top: 0;
+.dashboard-viewport [data-card-header] :is(h2, h3, [data-card-title]) {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.dashboard-viewport [data-card-header] [data-card-description] {
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
+.dashboard-viewport :is(.space-y-3, .space-y-4, .space-y-5, .space-y-6, .gap-3, .gap-4, .gap-5, .gap-6) {
+  --tw-space-y-reverse: 0;
+}
+
+.dashboard-viewport :is(.rounded-2xl, .rounded-3xl) {
+  border-radius: 0.625rem;
+}
+
+.dashboard-viewport :is(.p-4, .p-5, .p-6) {
+  padding: 0.75rem;
+}
+
+.dashboard-viewport :is(.px-4, .px-5, .px-6) {
+  padding-inline: 0.75rem;
+}
+
+.dashboard-viewport :is(.py-4, .py-5, .py-6) {
+  padding-block: 0.625rem;
+}
+
+.dashboard-viewport :is(.gap-4, .gap-5, .gap-6) {
+  gap: 0.625rem;
+}
+
+.dashboard-viewport :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
+  margin-block-start: 0.625rem;
+  margin-block-end: 0;
+}
+
+.dashboard-viewport :is(header, [data-page-toolbar]):has(h1) {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid hsl(var(--border));
+  padding-bottom: 0.5rem;
+}
+
+.dashboard-viewport :is(header, [data-page-toolbar]):has(h1) :is(button, [role="combobox"]) {
+  min-height: 2rem;
+}
+
+.dashboard-viewport [data-page-toolbar] :is(button, input:not([type="checkbox"]):not([type="radio"]), [role="combobox"]) {
+  height: 2rem;
+  min-height: 2rem;
+}
+
+.dashboard-viewport [data-page-toolbar] :is(button, input:not([type="checkbox"]):not([type="radio"])) {
+  padding-inline: 0.5rem;
+}
+
+.dashboard-viewport :is(header, [data-page-toolbar]):has(h1) h1 {
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) {
+    flex-direction: row;
+  }
+}
+
+.dashboard-viewport :is(button, [role="button"]) {
+  font-size: 0.75rem;
+}
+
+.dashboard-viewport :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"]) {
+  font-size: 0.8125rem;
+}
+
+.dashboard-viewport [role="tablist"] {
+  min-height: 2rem;
+  gap: 0.125rem;
+  padding: 0.125rem;
+}
+
+.dashboard-viewport [role="tab"] {
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+.dashboard-viewport table {
+  font-size: 0.6875rem;
+  line-height: 1.25;
+}
+
+.dashboard-viewport :is(th, td) {
+  padding: 0.25rem 0.5rem;
+}
+
+.dashboard-viewport th {
+  height: auto;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+.dashboard-viewport tr {
+  min-height: 1.75rem;
+}
+
+.dashboard-viewport :is(input, select, [role="combobox"]) {
+  min-height: 2rem;
 }
 
 .dashboard-viewport .glass-card {
@@ -421,8 +535,27 @@
 }
 
 @media (max-width: 639px) {
-  .dashboard-viewport > div > :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0.75rem;
+  .dashboard-viewport {
+    --dashboard-space: 0.5rem;
+  }
+
+  .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) {
+    flex-direction: column;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) > :last-child {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) h1 {
+    font-size: 1rem;
+  }
+
+  .dashboard-viewport :is(th, td) {
+    padding: 0.25rem 0.375rem;
   }
 }
 
@@ -433,28 +566,27 @@
 
 /* Keep dashboard pages readable within a 1280px desktop viewport. */
 @media (min-width: 1024px) and (max-width: 1535px) {
-  .dashboard-viewport .text-3xl { font-size: 1.5rem; line-height: 2rem; }
-  .dashboard-viewport .text-4xl { font-size: 1.75rem; line-height: 2.25rem; }
-  .dashboard-viewport .text-5xl { font-size: 2rem; line-height: 2.5rem; }
+  .dashboard-viewport .text-3xl { font-size: 1.25rem; line-height: 1.5rem; }
+  .dashboard-viewport .text-4xl { font-size: 1.375rem; line-height: 1.625rem; }
+  .dashboard-viewport .text-5xl { font-size: 1.5rem; line-height: 1.75rem; }
   .dashboard-viewport .grid > * { min-width: 0; }
   .dashboard-viewport :is(input, select, textarea) { max-width: 100%; }
   .dashboard-viewport :is(table, thead, tbody, tr, th, td) { max-width: 100%; }
-  .dashboard-viewport table { width: 100%; table-layout: fixed; font-size: 0.75rem; }
+  .dashboard-viewport table { width: 100%; table-layout: fixed; font-size: 0.6875rem; }
   .dashboard-viewport td :is(button, [role="combobox"]) { max-width: 100%; }
   .dashboard-viewport :is(th, td) {
-    padding: 0.5rem;
+    padding: 0.25rem 0.375rem;
     overflow-wrap: anywhere;
     white-space: normal;
   }
   .dashboard-viewport table [class*="min-w-"] { min-width: 0; }
-  .dashboard-viewport th { height: 2.5rem; }
+  .dashboard-viewport th { height: auto; }
   .dashboard-viewport :is(th, td) > .flex { flex-wrap: wrap; }
 }
 
 /* Settings cards use a tighter rhythm so each section is easier to scan. */
-.settings-page [data-card-header] { padding: 1rem 1.25rem 0.75rem; }
-.settings-page [data-card-content] { padding: 0 1.25rem 1.25rem; }
-.settings-page [data-card-title] { font-size: 1rem; line-height: 1.5rem; }
+.settings-page [data-card-header], .settings-page [data-card-content] { padding: 0.625rem 0.75rem; }
+.settings-page [data-card-title] { font-size: 0.8125rem; line-height: 1.25; }
 .settings-page [role="tabpanel"] { min-width: 0; }
 
 /* Dialogs are portalled outside the dashboard, so they have their own scope. */
@@ -554,16 +686,16 @@
     overscroll-behavior-x: contain;
   }
   :is(.dashboard-viewport, [data-mobile-surface]) [role="tab"] { flex-shrink: 0; }
-  :is(.dashboard-viewport, [data-mobile-surface]) [data-card-header].p-6 { padding: 1rem; }
+  .dashboard-viewport [data-card-header] { padding: 0.625rem 0.75rem; }
   :is(.dashboard-viewport, [data-mobile-surface]) :is([data-card-content], [data-card-footer]).p-6 {
-    padding-inline: 1rem;
-    padding-bottom: 1rem;
+    padding: 0.625rem 0.75rem;
   }
-  .dashboard-viewport [data-card-title].text-2xl { font-size: 0.95rem; line-height: 1.35rem; }
+  .dashboard-viewport [data-card-title].text-2xl { font-size: 0.8125rem; line-height: 1.25; }
   [data-mobile-surface] [data-card-title].text-2xl { font-size: 1.125rem; line-height: 1.5rem; }
-  .dashboard-viewport h1 { font-size: 1.375rem; line-height: 1.75rem; overflow-wrap: anywhere; }
-  :is(.dashboard-viewport, [data-mobile-surface]) table { font-size: 0.75rem; }
-  :is(.dashboard-viewport, [data-mobile-surface]) :is(th, td) { padding: 0.625rem; }
+  .dashboard-viewport h1 { font-size: 1rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+  :is(.dashboard-viewport, [data-mobile-surface]) table { font-size: 0.6875rem; }
+  .dashboard-viewport :is(th, td) { padding: 0.25rem 0.375rem; }
+  [data-mobile-surface] :is(th, td) { padding: 0.625rem; }
   :is(.dashboard-viewport, [data-mobile-surface]) [data-table-scroll] { border-radius: 0.5rem; }
 }
 

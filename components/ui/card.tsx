@@ -49,6 +49,7 @@ const CardDescription = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
   <div
+    data-card-description=""
     ref={ref}
     className={cn("text-sm text-muted-foreground", className)}
     {...props}

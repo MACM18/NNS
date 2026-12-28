@@ -20,7 +20,7 @@ export default function UsersPage() {
 
   return (
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
-      <h1 className='text-2xl sm:text-3xl font-bold'>Users Management</h1>
+      <div data-page-toolbar><h1 className='text-2xl sm:text-3xl font-bold'>Users Management</h1></div>
       <UserManagementTabs />
     </div>
   );

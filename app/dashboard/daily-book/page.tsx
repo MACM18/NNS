@@ -359,7 +359,7 @@ export default function DailyBookPage() {
     </div>
   </> : null;
 
-  return <div className="mx-auto w-full max-w-[1600px] space-y-3 pb-3">
+  return <div className="w-full min-w-0 space-y-3 pb-3">
     <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <div><p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><BookOpen className="h-4 w-4" /> Field operations</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daily Book</h1><p className="mt-1 text-sm text-muted-foreground">Add today’s work as it happens. Entries save as you move through the fields.</p></div>
       <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Previous day" onClick={() => void navigateDate(shortDate(date, -1))}><ChevronLeft className="h-4 w-4" /></Button><div className="relative min-w-0 flex-1 sm:flex-none"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="date" value={date} onChange={(event) => event.target.value && void navigateDate(event.target.value)} className="h-10 w-full pl-9 sm:w-[170px]" aria-label="Work date" /></div><Button variant="outline" size="icon" aria-label="Next day" onClick={() => void navigateDate(shortDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button></div>

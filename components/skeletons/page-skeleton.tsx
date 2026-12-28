@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export function PageSkeleton() {
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6">
+    <div className="w-full min-w-0 space-y-6">
       {/* Page Header skeleton */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="space-y-2">

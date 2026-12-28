@@ -174,7 +174,7 @@ export default function SearchPage() {
   return (
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       {/* Page Header with Back Button */}
-      <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+      <div data-page-toolbar className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
         <div className='flex items-center gap-2'>
           <Search className='h-6 w-6' />
           <h1 className='text-2xl sm:text-3xl font-bold'>Advanced Search</h1>

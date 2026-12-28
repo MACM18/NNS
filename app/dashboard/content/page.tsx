@@ -198,7 +198,7 @@ export default function ContentPage() {
   return (
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       <div className='flex flex-col gap-4'>
-        <div className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
+        <div data-page-toolbar className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
           <div>
             <h1 className='text-2xl sm:text-3xl font-bold tracking-tight'>
               Content Management

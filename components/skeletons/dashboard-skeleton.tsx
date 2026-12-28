@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export function DashboardSkeleton() {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4">
+    <div className="w-full min-w-0 space-y-4">
       {/* Header skeleton */}
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-48" />

@@ -8,9 +8,7 @@ import {
   Trash2,
   FileText,
   Loader2,
-  DollarSign,
   Users,
-  TrendingUp,
   Minus,
   Download,
   Calculator,
@@ -465,17 +463,9 @@ export default function PayrollPeriodDetailPage({
     );
   }
 
-  const totals = {
-    base: payments.reduce((sum, p) => sum + p.baseAmount, 0),
-    bonus: payments.reduce((sum, p) => sum + p.bonusAmount, 0),
-    deduction: payments.reduce((sum, p) => sum + p.deductionAmount, 0),
-    net: payments.reduce((sum, p) => sum + p.netAmount, 0),
-    lines: payments.reduce((sum, p) => sum + p.linesCompleted, 0),
-  };
-
   return (
     <div className='min-w-0 flex-1 space-y-4 p-0 2xl:p-8'>
-      <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
+      <div data-page-toolbar className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
         <div className='flex items-center gap-4'>
           <Button variant='ghost' size='icon' asChild>
             <Link href='/dashboard/payroll'>
@@ -569,67 +559,6 @@ export default function PayrollPeriodDetailPage({
             </Button>
           )}
         </div>
-      </div>
-
-      {/* Summary Cards */}
-      <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5'>
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-            <CardTitle className='text-sm font-medium'>Workers</CardTitle>
-            <Users className='h-4 w-4 text-muted-foreground' />
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold'>{payments.length}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-            <CardTitle className='text-sm font-medium'>
-              Lines Completed
-            </CardTitle>
-            <TrendingUp className='h-4 w-4 text-muted-foreground' />
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold'>{totals.lines}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-            <CardTitle className='text-sm font-medium'>Base Amount</CardTitle>
-            <DollarSign className='h-4 w-4 text-muted-foreground' />
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold'>
-              {formatCurrency(totals.base)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-            <CardTitle className='text-sm font-medium'>Bonuses</CardTitle>
-            <Plus className='h-4 w-4 text-green-500' />
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold text-green-600'>
-              {formatCurrency(totals.bonus)}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-            <CardTitle className='text-sm font-medium'>Net Payroll</CardTitle>
-            <DollarSign className='h-4 w-4 text-blue-500' />
-          </CardHeader>
-          <CardContent>
-            <div className='text-2xl font-bold text-blue-600'>
-              {formatCurrency(totals.net)}
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Payments Table */}

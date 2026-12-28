@@ -258,8 +258,8 @@ export function MonthlyReportsPage() {
           ? `The link for version ${confirmation.version.version} of ${monthLabel(confirmation.report)} and its PDF links will stop working immediately. Other versions keep their own links.`
           : "";
 
-  return <div className="mx-auto max-w-7xl space-y-5 p-4 md:p-6">
-    <div className="flex flex-wrap items-start justify-between gap-3">
+  return <div className="w-full min-w-0 space-y-5 p-4 md:p-6">
+    <div data-page-toolbar className="flex flex-wrap items-start justify-between gap-3">
       <div><h1 className="text-2xl font-semibold">Monthly Reports</h1><p className="mt-1 text-sm text-muted-foreground">Spreadsheet-style monthly PDFs, saved as reviewed snapshots.</p></div>
       {manager && <div className="flex flex-wrap items-center gap-2">
         <MonthYearPicker date={selectedMonth} onDateChange={setSelectedMonth} />

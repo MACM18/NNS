@@ -3,9 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { format, startOfMonth, endOfMonth, addMonths } from "date-fns";
 import {
-  DollarSign,
   Users,
-  Calendar,
   Plus,
   Calculator,
   CheckCircle,
@@ -13,9 +11,7 @@ import {
   Loader2,
   FileText,
   Clock,
-  AlertCircle,
   ChevronRight,
-  TrendingUp,
   Columns,
   RefreshCw,
   Trash2,
@@ -76,7 +72,6 @@ import { useNotification } from "@/contexts/notification-context";
 import { useAuth } from "@/contexts/auth-context";
 import type {
   PayrollPeriod,
-  PayrollSummary,
   PaymentType,
 } from "@/types/payroll";
 import Link from "next/link";
@@ -107,7 +102,6 @@ const COLUMNS = [
 
 export default function PayrollPage() {
   const [loading, setLoading] = useState(true);
-  const [summary, setSummary] = useState<PayrollSummary | null>(null);
   const [periods, setPeriods] = useState<PayrollPeriod[]>([]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [processingPeriod, setProcessingPeriod] = useState<string | null>(null);
@@ -175,16 +169,10 @@ export default function PayrollPage() {
       try {
         if (showRefreshState) setRefreshing(true);
         setLoading(true);
-        const [summaryRes, periodsRes, workersRes] = await Promise.all([
-          fetch("/api/payroll/periods?action=summary"),
+        const [periodsRes, workersRes] = await Promise.all([
           fetch("/api/payroll/periods?pageSize=20"),
           fetch("/api/workers"),
         ]);
-
-        if (summaryRes.ok) {
-          const data = await summaryRes.json();
-          setSummary(data.data);
-        }
 
         if (periodsRes.ok) {
           const data = await periodsRes.json();
@@ -507,7 +495,7 @@ export default function PayrollPage() {
 
   return (
     <div className='min-w-0 flex-1 space-y-4 p-0 2xl:p-8'>
-      <div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
+      <div data-page-toolbar className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
         <div>
           <h1 className='text-3xl font-bold tracking-tight'>Payroll</h1>
           <p className='text-muted-foreground'>
@@ -621,79 +609,6 @@ export default function PayrollPage() {
             </div>
           ) : (
             <>
-              <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
-                <Card>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                    <CardTitle className='text-sm font-medium'>
-                      Total Periods
-                    </CardTitle>
-                    <Calendar className='h-4 w-4 text-muted-foreground' />
-                  </CardHeader>
-                  <CardContent>
-                    <div className='text-2xl font-bold'>
-                      {summary?.totalPeriods || 0}
-                    </div>
-                    <p className='text-xs text-muted-foreground'>
-                      {summary?.draftPeriods || 0} drafts,{" "}
-                      {summary?.approvedPeriods || 0} pending
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                    <CardTitle className='text-sm font-medium'>
-                      Total Paid
-                    </CardTitle>
-                    <DollarSign className='h-4 w-4 text-muted-foreground' />
-                  </CardHeader>
-                  <CardContent>
-                    <div className='text-2xl font-bold'>
-                      {formatCurrency(summary?.totalPaidAmount || 0)}
-                    </div>
-                    <p className='text-xs text-muted-foreground'>
-                      Across {summary?.paidPeriods || 0} periods
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                    <CardTitle className='text-sm font-medium'>
-                      Current Period
-                    </CardTitle>
-                    <TrendingUp className='h-4 w-4 text-muted-foreground' />
-                  </CardHeader>
-                  <CardContent>
-                    <div className='text-2xl font-bold'>
-                      {summary?.currentPeriod
-                        ? formatCurrency(summary.currentPeriod.totalAmount)
-                        : "N/A"}
-                    </div>
-                    <p className='text-xs text-muted-foreground'>
-                      {summary?.currentPeriod?.name || "No active period"}
-                    </p>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                    <CardTitle className='text-sm font-medium'>
-                      Pending Approval
-                    </CardTitle>
-                    <AlertCircle className='h-4 w-4 text-muted-foreground' />
-                  </CardHeader>
-                  <CardContent>
-                    <div className='text-2xl font-bold'>
-                      {periods.filter((p) => p.status === "processing").length}
-                    </div>
-                    <p className='text-xs text-muted-foreground'>
-                      Periods awaiting approval
-                    </p>
-                  </CardContent>
-                </Card>
-              </div>
-
               <Card>
                 <CardHeader className='flex flex-row items-center justify-between'>
                   <div className='space-y-1.5'>

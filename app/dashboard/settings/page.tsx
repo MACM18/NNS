@@ -1099,8 +1099,8 @@ If you lose access to your authenticator app, you can use these codes to sign in
         <PageSkeleton />
       ) : (
         <div className='space-y-4'>
-          <div className='flex flex-col gap-3 rounded-2xl border bg-gradient-to-r from-sky-50 via-white to-indigo-50 p-4 sm:flex-row sm:items-center dark:from-sky-950/25 dark:via-card dark:to-indigo-950/20'>
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-sky-700 shadow-sm dark:bg-sky-950 dark:text-sky-300"><SettingsIcon className='h-5 w-5' /></span>
+          <div data-page-toolbar className='flex min-w-0 flex-col gap-2 border-b pb-2 sm:flex-row sm:items-center'>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><SettingsIcon className='h-4 w-4' /></span>
             <div className='flex-1'>
               <h1 className='text-2xl font-bold tracking-tight'>Settings</h1>
               <p className='text-sm text-muted-foreground'>

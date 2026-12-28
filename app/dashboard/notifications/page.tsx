@@ -77,15 +77,11 @@ export default function NotificationsPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1600px] space-y-6">
-      <section className="relative overflow-hidden rounded-2xl border bg-gradient-to-br from-sky-50 via-background to-background p-5 dark:from-sky-950/30 sm:p-7">
-        <div className="pointer-events-none absolute -right-10 -top-14 h-48 w-48 rounded-full bg-sky-400/10 blur-3xl" />
-        <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+    <div className="w-full min-w-0 space-y-6">
+      <section className="min-w-0">
+        <div data-page-toolbar className="relative flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
           <div>
-            <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Bell className="h-5 w-5" /></div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your activity</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Notifications</h1>
-            <p className="mt-2 max-w-xl text-sm text-muted-foreground">A clear record of updates and actions that need your attention.</p>
+            <h1 className="flex items-center gap-1.5"><Bell className="h-4 w-4 text-primary" />Notifications</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="h-8 rounded-full px-3">{unreadCount} unread</Badge>

@@ -14,9 +14,9 @@ export function WorkTrackingHeader() {
   const pathname = usePathname();
 
   return (
-    <div className='space-y-6'>
+      <div className='space-y-2'>
       {/* Page Header */}
-      <div>
+      <div data-page-toolbar>
         <h1 className='text-3xl font-bold'>Work Tracking</h1>
         <p className='text-muted-foreground'>
           Monitor which technicians worked on each line and keep historical

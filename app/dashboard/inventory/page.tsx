@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -37,15 +36,8 @@ import { MaterialBalanceTab } from "@/components/inventory/material-balance-tab"
 import { InventoryWorkspaceHeader } from "@/components/inventory/inventory-workspace-header";
 import { InventorySectionNav } from "@/components/inventory/inventory-section-nav";
 
-interface InventoryStats {
-  totalItems: number;
-  lowStockAlerts: number;
-  activeDrums: number;
-  monthlyWastePercentage: number;
-}
-
 type InventoryTab = "stock" | "invoices" | "drums" | "waste" | "material-balance";
-type InventorySection = "summary" | "invoices" | "stock" | "drums" | "waste";
+type InventorySection = "invoices" | "stock" | "drums" | "waste";
 
 export interface InventoryInvoice {
   id: string;
@@ -135,12 +127,6 @@ export default function InventoryPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   
   // Data state
-  const [stats, setStats] = useState<InventoryStats>({
-    totalItems: 0,
-    lowStockAlerts: 0,
-    activeDrums: 0,
-    monthlyWastePercentage: 0,
-  });
   const [invoices, setInvoices] = useState<InventoryInvoice[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [drums, setDrums] = useState<DrumTracking[]>([]);
@@ -209,7 +195,6 @@ export default function InventoryPage() {
     setSectionErrors({});
     try {
       await Promise.all([
-        fetchStats(),
         fetchInvoices(),
         fetchInventoryItems(),
         fetchDrums(),
@@ -226,18 +211,6 @@ export default function InventoryPage() {
     } finally {
       setLoadingData(false);
       setLastRefreshedAt(new Date());
-    }
-  };
-
-  const fetchStats = async () => {
-    try {
-      const response = await fetch("/api/inventory/stats");
-      if (!response.ok) throw new Error("Failed to fetch stats");
-      const result = await response.json();
-      setStats(result.data);
-    } catch (error) {
-      console.error("Error fetching stats:", error);
-      setSectionError("summary", "Summary metrics could not be loaded.");
     }
   };
 
@@ -451,10 +424,6 @@ export default function InventoryPage() {
     setStockSearchQuery("");
   };
 
-  const attentionCount = inventoryItems.filter((item) => {
-    if (item.current_stock <= 0) return true;
-    return item.reorder_level > 0 && item.current_stock / item.reorder_level < 1.5;
-  }).length;
   const tabCounts: Record<InventoryTab, number> = {
     stock: inventoryItems.length,
     invoices: invoices.filter((invoice) => !invoice.is_system_generated || invoice.source_type !== "google_material_balance_adjustment").length,
@@ -473,10 +442,6 @@ export default function InventoryPage() {
   return (
     <div className="min-w-0 space-y-4 2xl:space-y-6">
       <InventoryWorkspaceHeader
-        totalItems={inventoryItems.length || stats.totalItems}
-        attentionCount={inventoryItems.length > 0 ? attentionCount : stats.lowStockAlerts}
-        activeDrums={stats.activeDrums}
-        wastePercentage={stats.monthlyWastePercentage}
         lastRefreshedAt={lastRefreshedAt}
         loading={loadingData}
         errorCount={loadErrorCount}
@@ -485,22 +450,7 @@ export default function InventoryPage() {
         onAddReceipt={() => setAddInvoiceModalOpen(true)}
         onRecordWaste={() => setAddWasteModalOpen(true)}
         onManageItems={() => setManageItemsModalOpen(true)}
-        onShowAllStock={() => {
-          setActiveTab("stock");
-          setStockStatusFilter("all");
-          setStockSearchQuery("");
-        }}
-        onShowAttention={handleFilterLowStock}
-        onShowDrums={() => setActiveTab("drums")}
-        onShowWaste={() => setActiveTab("waste")}
       />
-
-      {sectionErrors.summary && (
-        <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3 text-sm text-amber-700 dark:text-amber-300" role="alert">
-          <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{sectionErrors.summary}</span>
-        </div>
-      )}
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as InventoryTab)} className="space-y-4 2xl:space-y-6">

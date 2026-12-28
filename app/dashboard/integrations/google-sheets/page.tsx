@@ -159,7 +159,7 @@ export default async function GoogleSheetsPage({ searchParams }: PageProps) {
   const endIndex = Math.min(currentPage * pageSize, total || rows.length);
 
   return (
-    <div className='container mx-auto min-w-0 p-0 2xl:p-6'>
+    <div className='w-full min-w-0 p-0 2xl:p-6'>
       {/* Header */}
       <div className='mb-6'>
         <div className='flex items-center gap-2 text-sm text-muted-foreground mb-2'>
@@ -172,7 +172,7 @@ export default async function GoogleSheetsPage({ searchParams }: PageProps) {
           <span>/</span>
           <span>Google Sheets</span>
         </div>
-        <div className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
+        <div data-page-toolbar className='flex flex-col gap-4 md:flex-row md:items-center md:justify-between'>
           <div>
             <h1 className='text-2xl md:text-3xl font-bold tracking-tight flex items-center gap-3'>
               <FileSpreadsheet className='h-6 w-6 md:h-8 md:w-8 text-primary' />
