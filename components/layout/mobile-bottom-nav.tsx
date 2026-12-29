@@ -38,8 +38,8 @@ export function MobileBottomNav() {
   const navItems = baseNavItems;
 
   return (
-    <nav className='fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-sm safe-area-inset-bottom lg:hidden'>
-      <div className='grid h-16 grid-cols-5 items-center px-1'>
+    <nav data-dashboard-mobile-nav="" className='fixed bottom-0 left-0 right-0 z-40 border-t bg-background/95 backdrop-blur-sm safe-area-inset-bottom lg:hidden'>
+      <div className='grid h-14 grid-cols-5 items-center px-1'>
         {navItems.map((item) => {
           // normalize paths by removing trailing slash (but keep root "/")
           const normalize = (p?: string) => {
@@ -56,7 +56,7 @@ export function MobileBottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-0.5 py-2 text-[10px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                "flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-0.5 py-1 text-[9px] transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                 isActive
                   ? "text-primary font-medium"
                   : "text-muted-foreground hover:text-foreground"
@@ -64,7 +64,7 @@ export function MobileBottomNav() {
               aria-label={item.label}
               aria-current={isActive ? "page" : undefined}
             >
-              <Icon className={cn("h-5 w-5", isActive && "fill-current")} />
+              <Icon className={cn("h-4 w-4", isActive && "fill-current")} />
               <span>{item.label}</span>
             </Link>
           );

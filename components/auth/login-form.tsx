@@ -84,25 +84,25 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
   };
 
   return (
-    <div className='flex items-center justify-center p-4 animate-fade-in-up'>
-      <Card className='w-full max-w-md glass-card border-none'>
-        <CardHeader className='text-center space-y-2'>
-          <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <Icons.logo className="h-6 w-6 text-primary" />
+    <div className='flex items-center justify-center p-3 animate-fade-in-up'>
+      <Card className='w-full max-w-sm glass-card border-none'>
+        <CardHeader className='text-center space-y-1'>
+          <div className="mx-auto w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center mb-1">
+            <Icons.logo className="h-5 w-5 text-primary" />
           </div>
-          <CardTitle className='text-3xl font-bold bg-clip-text text-transparent bg-linear-to-r from-primary to-accent'>
+          <CardTitle className='text-2xl font-bold bg-clip-text text-transparent bg-linear-to-r from-primary to-accent'>
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-base">
+          <CardDescription className="text-sm">
             Sign in to your NNS Enterprise dashboard
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className='space-y-4'>
+          <div className='space-y-2.5'>
             <Button
               type='button'
               variant='outline'
-              className='w-full h-11 flex items-center justify-center gap-2 hover:bg-background/50 transition-colors'
+              className='w-full h-9 flex items-center justify-center gap-1.5 text-[13px] hover:bg-background/50 transition-colors'
               onClick={handleGoogleSignIn}
               disabled={loading || oauthLoading || twoFactorRequired}
             >
@@ -137,15 +137,15 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
             </div>
           </div>
 
-          <form onSubmit={handleLogin} className='space-y-4 mt-4'>
+          <form onSubmit={handleLogin} className='space-y-2.5 mt-2.5'>
             {!twoFactorRequired ? (
               <>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor='email'>Email</Label>
                   <Input
                     id='email'
                     type='email'
-                    className="h-11 bg-background/50 focus:bg-background transition-colors"
+                    className="h-9 bg-background/50 focus:bg-background transition-colors"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -153,7 +153,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
                     placeholder="name@example.com"
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label htmlFor='password'>Password</Label>
                     <Button asChild variant='link' className='px-0 text-xs font-normal h-auto'>
@@ -163,7 +163,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
                   <Input
                     id='password'
                     type='password'
-                    className="h-11 bg-background/50 focus:bg-background transition-colors"
+                    className="h-9 bg-background/50 focus:bg-background transition-colors"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -173,12 +173,12 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
                 </div>
               </>
             ) : (
-              <div className="space-y-3">
-                <div className="rounded-xl border bg-muted/30 p-3 text-sm">
+              <div className="space-y-2.5">
+                <div className="rounded-lg border bg-muted/30 p-2.5 text-xs">
                   <p className="font-medium">Two-factor verification required</p>
                   <p className="mt-1 text-muted-foreground">Enter the 6-digit authenticator code or an 8-character backup code for {email}.</p>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <Label htmlFor="login-two-factor-code">Authenticator or backup code</Label>
                   <Input
                     id="login-two-factor-code"
@@ -186,7 +186,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
                     inputMode="text"
                     autoComplete="one-time-code"
                     autoFocus
-                    className="h-11 bg-background/50 text-center font-mono text-lg tracking-[0.2em] focus:bg-background"
+                    className="h-9 bg-background/50 text-center font-mono text-base tracking-[0.16em] focus:bg-background"
                     value={twoFactorCode}
                     onChange={(event) => setTwoFactorCode(event.target.value.replace(/[^a-zA-Z0-9-]/g, "").slice(0, 9).toUpperCase())}
                     required
@@ -206,7 +206,7 @@ export function LoginForm({ onSwitchToRegister }: LoginFormProps) {
 
             <Button
               type='submit'
-              className='w-full h-11 text-base shadow-lg hover:shadow-primary/25 transition-all'
+              className='w-full h-9 text-sm shadow-sm hover:shadow-primary/20 transition-all'
               disabled={loading || oauthLoading || (twoFactorRequired && !twoFactorCode.trim())}
             >
               {loading ? (twoFactorRequired ? "Verifying..." : "Signing in...") : (twoFactorRequired ? "Verify and Sign In" : "Sign In")}

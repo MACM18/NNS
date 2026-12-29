@@ -9,7 +9,7 @@ const Table = React.forwardRef<
   <div data-table-scroll="" role="region" aria-label="Scrollable data table" tabIndex={0} className="relative max-w-full w-full overflow-auto overscroll-x-contain focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
     <table
       ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
+      className={cn("w-full caption-bottom text-xs", className)}
       {...props}
     />
   </div>
@@ -73,7 +73,7 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-12 px-4 text-left align-middle font-medium text-muted-foreground has-[[role=checkbox]]:pr-0",
+      "h-9 px-3 text-left align-middle font-medium text-muted-foreground has-[[role=checkbox]]:pr-0",
       className
     )}
     {...props}
@@ -87,7 +87,7 @@ const TableCell = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <td
     ref={ref}
-    className={cn("p-4 align-middle has-[[role=checkbox]]:pr-0", className)}
+    className={cn("px-3 py-2 align-middle has-[[role=checkbox]]:pr-0", className)}
     {...props}
   />
 ))

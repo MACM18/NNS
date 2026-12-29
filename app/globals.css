@@ -261,7 +261,7 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 199 89% 48%;
 
-    --radius: 0.75rem;            /* Slightly more rounded for modern feel */
+    --radius: 0.375rem;
 
     --chart-1: 199 89% 48%;
     --chart-2: 32 95% 60%;
@@ -337,8 +337,8 @@
 
 /* Shared dense business-workspace styling for every dashboard route. */
 .dashboard-viewport {
-  font-size: 0.8125rem;
-  --dashboard-space: 0.625rem;
+  font-size: 0.75rem;
+  --dashboard-space: 0.375rem;
 }
 
 @supports (padding-top: env(safe-area-inset-top)) {
@@ -351,12 +351,12 @@
   }
 }
 
-.dashboard-viewport :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
+.dashboard-viewport :is(.space-y-3, .space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
   margin-top: var(--dashboard-space);
 }
 
 .dashboard-viewport h1 {
-  font-size: clamp(1.05rem, 1.2vw, 1.25rem);
+  font-size: clamp(0.9375rem, 1vw, 1.125rem);
   line-height: 1.2;
   font-weight: 700;
   letter-spacing: -0.025em;
@@ -366,13 +366,26 @@
   display: none;
 }
 
+.dashboard-viewport :is(.text-2xl, .text-3xl) {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+.dashboard-viewport .text-xl { font-size: 0.9375rem; line-height: 1.25; }
+.dashboard-viewport .text-lg { font-size: 0.875rem; line-height: 1.25; }
+
+.dashboard-viewport :is(.text-4xl, .text-5xl, .text-6xl) {
+  font-size: 1.125rem;
+  line-height: 1.25;
+}
+
 .dashboard-viewport [data-card-title] {
   font-size: 0.8125rem;
   line-height: 1.25;
 }
 
 .dashboard-viewport :is([data-card-header], [data-card-content], [data-card-footer]) {
-  padding: 0.625rem 0.75rem;
+  padding: 0.375rem 0.5rem;
 }
 
 .dashboard-viewport :is([data-card-content], [data-card-footer]).pt-0 {
@@ -398,27 +411,49 @@
 }
 
 .dashboard-viewport :is(.rounded-2xl, .rounded-3xl) {
-  border-radius: 0.625rem;
+  border-radius: 0.25rem;
+}
+
+.dashboard-viewport :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+  border-radius: 0.25rem;
 }
 
 .dashboard-viewport :is(.p-4, .p-5, .p-6) {
-  padding: 0.75rem;
+  padding: 0.5rem;
 }
+.dashboard-viewport .p-3 { padding: 0.375rem; }
+
+.dashboard-viewport :is(.m-4, .m-5, .m-6) { margin: 0.5rem; }
+.dashboard-viewport .m-3 { margin: 0.375rem; }
+.dashboard-viewport :is(.mt-4, .mt-5, .mt-6) { margin-top: 0.5rem; }
+.dashboard-viewport .mt-3 { margin-top: 0.375rem; }
+.dashboard-viewport :is(.mb-4, .mb-5, .mb-6) { margin-bottom: 0.5rem; }
+.dashboard-viewport .mb-3 { margin-bottom: 0.375rem; }
+.dashboard-viewport :is(.ml-4, .ml-5, .ml-6) { margin-left: 0.5rem; }
+.dashboard-viewport .ml-3 { margin-left: 0.375rem; }
+.dashboard-viewport :is(.mr-4, .mr-5, .mr-6) { margin-right: 0.5rem; }
+.dashboard-viewport .mr-3 { margin-right: 0.375rem; }
+.dashboard-viewport :is(.mx-4, .mx-5, .mx-6) { margin-inline: 0.5rem; }
+.dashboard-viewport .mx-3 { margin-inline: 0.375rem; }
+.dashboard-viewport :is(.my-4, .my-5, .my-6) { margin-block: 0.5rem; }
+.dashboard-viewport .my-3 { margin-block: 0.375rem; }
 
 .dashboard-viewport :is(.px-4, .px-5, .px-6) {
-  padding-inline: 0.75rem;
+  padding-inline: 0.5rem;
 }
+.dashboard-viewport .px-3 { padding-inline: 0.375rem; }
 
 .dashboard-viewport :is(.py-4, .py-5, .py-6) {
-  padding-block: 0.625rem;
+  padding-block: 0.375rem;
+}
+.dashboard-viewport .py-3 { padding-block: 0.25rem; }
+
+.dashboard-viewport :is(.gap-2, .gap-3, .gap-4, .gap-5, .gap-6) {
+  gap: 0.25rem;
 }
 
-.dashboard-viewport :is(.gap-4, .gap-5, .gap-6) {
-  gap: 0.625rem;
-}
-
-.dashboard-viewport :is(.space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
-  margin-block-start: 0.625rem;
+.dashboard-viewport :is(.space-y-2, .space-y-3, .space-y-4, .space-y-5, .space-y-6, .space-y-8) > :not([hidden]) ~ :not([hidden]) {
+  margin-block-start: 0.25rem;
   margin-block-end: 0;
 }
 
@@ -427,22 +462,22 @@
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  gap: 0.25rem;
   border-bottom: 1px solid hsl(var(--border));
-  padding-bottom: 0.5rem;
+  padding-bottom: 0.25rem;
 }
 
 .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) :is(button, [role="combobox"]) {
-  min-height: 2rem;
+  min-height: 1.75rem;
 }
 
 .dashboard-viewport [data-page-toolbar] :is(button, input:not([type="checkbox"]):not([type="radio"]), [role="combobox"]) {
-  height: 2rem;
-  min-height: 2rem;
+  height: 1.75rem;
+  min-height: 1.75rem;
 }
 
 .dashboard-viewport [data-page-toolbar] :is(button, input:not([type="checkbox"]):not([type="radio"])) {
-  padding-inline: 0.5rem;
+  padding-inline: 0.375rem;
 }
 
 .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) h1 {
@@ -459,19 +494,52 @@
   font-size: 0.75rem;
 }
 
+.dashboard-viewport button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]),
+.dashboard-viewport [role="button"] {
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
+}
+
+.dashboard-viewport :is(button, [role="button"]) svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+}
+
+.dashboard-viewport svg:is(.h-8, .h-9, .h-10, .h-12, .h-14, .h-16) {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.dashboard-viewport svg:is(.h-4, .h-5, .h-6, .h-7) {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.dashboard-viewport :is(button, [role="button"]) svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+.dashboard-viewport button:is(.w-9, .w-10, .w-11, .w-12) { width: 1.75rem; }
+
 .dashboard-viewport :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"]) {
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
+}
+
+.dashboard-viewport :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, [role="combobox"]) {
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding-block: 0.25rem;
 }
 
 .dashboard-viewport [role="tablist"] {
-  min-height: 2rem;
+  min-height: 1.75rem;
   gap: 0.125rem;
   padding: 0.125rem;
 }
 
 .dashboard-viewport [role="tab"] {
-  min-height: 1.75rem;
-  padding: 0.25rem 0.5rem;
+  min-height: 1.5rem;
+  padding: 0.125rem 0.375rem;
   font-size: 0.6875rem;
 }
 
@@ -481,7 +549,7 @@
 }
 
 .dashboard-viewport :is(th, td) {
-  padding: 0.25rem 0.5rem;
+  padding: 0.125rem 0.25rem;
 }
 
 .dashboard-viewport th {
@@ -493,7 +561,7 @@
 }
 
 .dashboard-viewport tr {
-  min-height: 1.75rem;
+  min-height: 1.5rem;
 }
 
 .dashboard-viewport :is(input, select, [role="combobox"]) {
@@ -504,7 +572,7 @@
   background-color: hsl(var(--card));
   backdrop-filter: none;
   border-color: hsl(var(--border));
-  border-radius: 0.75rem;
+  border-radius: 0.25rem;
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.045);
   transition: box-shadow 160ms ease, border-color 160ms ease;
 }
@@ -520,8 +588,8 @@
 }
 
 [data-sidebar='group-label'] {
-  height: 1.75rem;
-  padding-inline: 0.625rem;
+  height: 1.5rem;
+  padding-inline: 0.5rem;
   font-size: 0.625rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -529,15 +597,36 @@
 }
 
 [data-sidebar='menu-button'] {
-  min-height: 2.25rem;
-  padding: 0.5rem 0.625rem;
-  font-size: 0.8125rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.375rem;
+  font-size: 0.75rem;
 }
 
+[data-sidebar='menu-button'] svg { width: 0.875rem; height: 0.875rem; }
+
+[data-dashboard-topbar] {
+  height: 2.75rem;
+  gap: 0.25rem;
+  padding-inline: 0.375rem;
+}
+[data-dashboard-topbar] :is(button, [role="button"]) {
+  width: auto;
+  height: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0.25rem;
+}
+[data-dashboard-topbar] button svg { width: 0.875rem; height: 0.875rem; }
+[data-dashboard-topbar] input:not([type="checkbox"]):not([type="radio"]) {
+  height: 1.75rem;
+  min-height: 1.75rem;
+  font-size: 0.75rem;
+}
+[data-dashboard-mobile-nav] > div { height: 3.25rem; }
+[data-dashboard-mobile-nav] a { min-height: 3rem; gap: 0.125rem; padding-block: 0.25rem; }
+[data-dashboard-mobile-nav] svg { width: 1rem; height: 1rem; }
+
 @media (max-width: 639px) {
-  .dashboard-viewport {
-    --dashboard-space: 0.5rem;
-  }
+  .dashboard-viewport { --dashboard-space: 0.375rem; }
 
   .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) {
     flex-direction: column;
@@ -551,11 +640,11 @@
   }
 
   .dashboard-viewport :is(header, [data-page-toolbar]):has(h1) h1 {
-    font-size: 1rem;
+    font-size: 0.9375rem;
   }
 
   .dashboard-viewport :is(th, td) {
-    padding: 0.25rem 0.375rem;
+    padding: 0.1875rem 0.25rem;
   }
 }
 
@@ -566,9 +655,9 @@
 
 /* Keep dashboard pages readable within a 1280px desktop viewport. */
 @media (min-width: 1024px) and (max-width: 1535px) {
-  .dashboard-viewport .text-3xl { font-size: 1.25rem; line-height: 1.5rem; }
-  .dashboard-viewport .text-4xl { font-size: 1.375rem; line-height: 1.625rem; }
-  .dashboard-viewport .text-5xl { font-size: 1.5rem; line-height: 1.75rem; }
+  .dashboard-viewport .text-3xl { font-size: 1.125rem; line-height: 1.375rem; }
+  .dashboard-viewport .text-4xl { font-size: 1.25rem; line-height: 1.5rem; }
+  .dashboard-viewport .text-5xl { font-size: 1.375rem; line-height: 1.625rem; }
   .dashboard-viewport .grid > * { min-width: 0; }
   .dashboard-viewport :is(input, select, textarea) { max-width: 100%; }
   .dashboard-viewport :is(table, thead, tbody, tr, th, td) { max-width: 100%; }
@@ -624,10 +713,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-block: 3rem;
-    border-radius: 1rem;
+    border-radius: 0.375rem;
     animation-name: mobile-dialog-fade;
   }
-  [data-responsive-dialog]:not(.p-0) { padding: 1rem; }
+  [data-responsive-dialog]:not(.p-0) { padding: 0.75rem; }
   [data-mobile-popup] {
     max-width: calc(100vw - 1rem);
     overscroll-behavior: contain;
@@ -658,21 +747,24 @@
   [data-responsive-sheet="top"] { top: var(--dialog-viewport-top, 0px); }
   [data-responsive-sheet="bottom"] { bottom: var(--dialog-viewport-bottom, 0px); }
   [data-responsive-sheet]:not(.p-0) {
-    padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+    padding: max(0.75rem, env(safe-area-inset-top)) 0.75rem max(0.75rem, env(safe-area-inset-bottom));
   }
   :is(.dashboard-viewport, [data-mobile-surface]) .grid > * { min-width: 0; }
   :is(.dashboard-viewport, [data-mobile-surface]) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea, [role="combobox"]) {
     min-width: 0;
     max-width: 100%;
-    min-height: 2.75rem;
-    font-size: 1rem;
+    height: auto;
+    min-height: 2.25rem;
+    font-size: 0.8125rem;
   }
   :is(.dashboard-viewport, [data-mobile-surface]) button:not([role="checkbox"]):not([role="switch"]):not([role="radio"]) {
-    min-height: 2.75rem;
+    height: auto;
+    min-height: 2.25rem;
     touch-action: manipulation;
   }
+  .dashboard-viewport button:is(.w-9, .w-10, .w-11, .w-12) { width: 2.25rem; }
   [data-mobile-surface] [data-dialog-header] { padding-right: 2.75rem; }
-  [data-mobile-surface] [data-dialog-footer] { gap: 0.5rem; }
+  [data-mobile-surface] [data-dialog-footer] { gap: 0.375rem; }
   [data-mobile-surface] [data-dialog-footer] > button { width: 100%; }
   :is(.dashboard-viewport, [data-mobile-surface]) [role="tablist"] {
     display: flex;
@@ -686,17 +778,22 @@
     overscroll-behavior-x: contain;
   }
   :is(.dashboard-viewport, [data-mobile-surface]) [role="tab"] { flex-shrink: 0; }
-  .dashboard-viewport [data-card-header] { padding: 0.625rem 0.75rem; }
+  .dashboard-viewport [data-card-header] { padding: 0.375rem 0.5rem; }
   :is(.dashboard-viewport, [data-mobile-surface]) :is([data-card-content], [data-card-footer]).p-6 {
-    padding: 0.625rem 0.75rem;
+    padding: 0.375rem 0.5rem;
   }
   .dashboard-viewport [data-card-title].text-2xl { font-size: 0.8125rem; line-height: 1.25; }
   [data-mobile-surface] [data-card-title].text-2xl { font-size: 1.125rem; line-height: 1.5rem; }
-  .dashboard-viewport h1 { font-size: 1rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+  .dashboard-viewport h1 { font-size: 0.9375rem; line-height: 1.125rem; overflow-wrap: anywhere; }
   :is(.dashboard-viewport, [data-mobile-surface]) table { font-size: 0.6875rem; }
-  .dashboard-viewport :is(th, td) { padding: 0.25rem 0.375rem; }
+  .dashboard-viewport :is(th, td) { padding: 0.1875rem 0.25rem; }
   [data-mobile-surface] :is(th, td) { padding: 0.625rem; }
-  :is(.dashboard-viewport, [data-mobile-surface]) [data-table-scroll] { border-radius: 0.5rem; }
+  :is(.dashboard-viewport, [data-mobile-surface]) [data-table-scroll] { border-radius: 0.25rem; }
+}
+
+@media (max-width: 767px) {
+  [data-dashboard-topbar] { height: 2.625rem; }
+  [data-dashboard-topbar] :is(button, [role="button"]) { min-height: 1.75rem; }
 }
 
 @media (max-width: 1023px) {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
   Bell,
@@ -57,6 +57,41 @@ interface SearchResult {
   data: Record<string, unknown>;
 }
 
+const dashboardPageTitles: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/dashboard/lines": "Lines",
+  "/dashboard/daily-book": "Daily Book",
+  "/dashboard/invoices": "Invoices",
+  "/dashboard/invoices/analytics": "Invoice Analytics",
+  "/dashboard/invoices/create": "Create Invoice",
+  "/dashboard/reports": "Monthly Reports",
+  "/dashboard/work-tracking": "Work Tracking",
+  "/dashboard/inventory": "Inventory",
+  "/dashboard/payroll": "Payroll",
+  "/dashboard/search": "Search",
+  "/dashboard/insights": "Insights",
+  "/dashboard/notifications": "Notifications",
+  "/dashboard/force-password-change": "Change Password",
+  "/dashboard/users": "Users",
+  "/dashboard/content": "Content",
+  "/dashboard/integrations": "Integrations",
+  "/dashboard/integrations/google-sheets": "Google Sheets",
+  "/dashboard/careers": "Careers",
+  "/dashboard/profile": "Profile",
+  "/dashboard/settings": "Settings",
+};
+
+function getDashboardPageTitle(pathname: string) {
+  const exactTitle = dashboardPageTitles[pathname];
+  if (exactTitle) return exactTitle;
+
+  const parentRoute = Object.keys(dashboardPageTitles)
+    .filter((route) => route !== "/dashboard" && pathname.startsWith(`${route}/`))
+    .sort((a, b) => b.length - a.length)[0];
+
+  return parentRoute ? dashboardPageTitles[parentRoute] : "Dashboard";
+}
+
 export function Header() {
   const {
     notifications,
@@ -68,6 +103,8 @@ export function Header() {
   } = useNotification();
   const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const pageTitle = getDashboardPageTitle(pathname);
 
   const [openAddTelephoneLineModal, setOpenAddTelephoneLineModal] =
     useState(false);
@@ -271,28 +308,31 @@ export function Header() {
   };
 
   return (
-    <header className='flex h-16 shrink-0 items-center gap-2 border-b px-3 sm:px-4'>
+    <header data-dashboard-topbar="" className='flex h-12 shrink-0 items-center gap-1.5 border-b px-2 sm:px-3'>
       <SidebarTrigger className='-ml-1' />
       <Separator orientation='vertical' className='hidden h-5 md:block' />
 
-      <div
-        className='hidden max-w-md flex-1 sm:max-w-lg md:block'
-        ref={searchRef}
-      >
-        <div 
-          className='relative cursor-pointer' 
-          onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}
-        >
-          <Search className='absolute left-2 top-2.5 h-4 w-4 text-muted-foreground' />
-          <Input
-            placeholder='Press ⌘K to search or run command...'
-            className='pl-8 pr-24 cursor-pointer bg-background'
-            readOnly
-          />
-          <kbd className="pointer-events-none absolute right-2.5 top-2.5 hidden h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 sm:flex">
-            <span className="text-xs">⌘</span>K
-          </kbd>
+      <div className='hidden min-w-0 flex-1 items-center gap-2 md:flex'>
+        <div className='w-full max-w-md sm:max-w-lg' ref={searchRef}>
+          <div
+            className='relative cursor-pointer'
+            onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}
+          >
+            <Search className='absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <Input
+              placeholder='Press ⌘K to search or run command...'
+              className='pl-8 pr-24 cursor-pointer bg-background'
+              readOnly
+            />
+            <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden h-5 -translate-y-1/2 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 sm:flex">
+              <span className="text-xs">⌘</span>K
+            </kbd>
+          </div>
         </div>
+        <Separator orientation='vertical' className='h-4 shrink-0' />
+        <span className='min-w-0 truncate text-xs font-semibold tracking-tight text-foreground'>
+          {pageTitle}
+        </span>
       </div>
 
       <div className='ml-auto flex items-center gap-2'>
