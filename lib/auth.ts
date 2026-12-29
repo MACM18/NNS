@@ -47,7 +47,7 @@ export const authConfig: NextAuthConfig = {
           return null;
         }
 
-        const email = credentials.email as string;
+        const email = (credentials.email as string).trim().toLowerCase();
         const password = credentials.password as string;
         const twoFactorCode = credentials.twoFactorCode as string | undefined;
 
@@ -86,12 +86,32 @@ export const authConfig: NextAuthConfig = {
             };
           }
 
-          // Last resort: return a synthetic admin user object
+          // A JWT session is checked against the database on every refresh, so
+          // a synthetic ID only works for the initial sign-in and then leaves
+          // the user stuck on the login screen. Persist a local-only dev user
+          // instead. This branch is unreachable outside NODE_ENV=development.
+          devUser = await prisma.user.upsert({
+            where: { email },
+            update: {},
+            create: {
+              email,
+              password: await bcrypt.hash(password, 10),
+              profile: {
+                create: {
+                  email,
+                  fullName: "Dev Admin",
+                  role: "admin",
+                },
+              },
+            },
+            include: { profile: true },
+          });
+
           return {
-            id: "dev-admin-id",
-            email: email,
-            name: "Dev Admin",
-            role: "admin",
+            id: devUser.id,
+            email: devUser.email,
+            name: devUser.profile?.fullName || "Dev Admin",
+            role: devUser.profile?.role || "admin",
           };
         }
         // ── END DEV BYPASS ─────────────────────────────────────
