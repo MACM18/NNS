@@ -312,8 +312,8 @@ export function Header() {
       <SidebarTrigger className='-ml-1' />
       <Separator orientation='vertical' className='hidden h-5 md:block' />
 
-      <div className='hidden min-w-0 flex-1 items-center gap-2 md:flex'>
-        <div className='w-full max-w-md sm:max-w-lg' ref={searchRef}>
+      <div className='flex min-w-0 flex-1 items-center gap-2'>
+        <div className='hidden min-w-0 w-full max-w-md flex-1 md:block sm:max-w-lg' ref={searchRef}>
           <div
             className='relative cursor-pointer'
             onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}
@@ -329,10 +329,12 @@ export function Header() {
             </kbd>
           </div>
         </div>
-        <Separator orientation='vertical' className='h-4 shrink-0' />
-        <span className='min-w-0 truncate text-xs font-semibold tracking-tight text-foreground'>
-          {pageTitle}
-        </span>
+        {pathname !== "/dashboard" && <>
+          <Separator orientation='vertical' className='hidden h-4 shrink-0 md:block' />
+          <span className='min-w-0 max-w-[34vw] shrink truncate text-xs font-semibold tracking-tight text-foreground md:max-w-40'>
+            {pageTitle}
+          </span>
+        </>}
       </div>
 
       <div className='ml-auto flex items-center gap-2'>
@@ -444,8 +446,8 @@ export function Header() {
         </Sheet>
 
         <div className='hidden items-center gap-2 md:flex'>
-          <Button onClick={() => setOpenAddTelephoneLineModal(true)} size='sm'>
-            <Plus className='mr-2 h-4 w-4' />
+          <Button onClick={() => setOpenAddTelephoneLineModal(true)} size='sm' className='gap-0.5'>
+            <Plus className='h-4 w-4' />
             Add Line
           </Button>
         </div>
@@ -467,7 +469,7 @@ export function Header() {
             <div className='grid gap-3'>
               <Button
                 variant='secondary'
-                className='justify-start gap-2'
+                className='justify-start gap-0.5'
                 onClick={() => {
                   setIsMobileActionsOpen(false);
                   setOpenAddTelephoneLineModal(true);

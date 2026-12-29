@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { Notification } from "@/types/notifications";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 type Filter = "all" | "unread";
 
@@ -40,6 +41,10 @@ export default function NotificationsPage() {
     const ids = new Set(notifications.map((notification) => notification.id));
     return [...notifications, ...olderNotifications.filter((notification) => !ids.has(notification.id))];
   }, [notifications, olderNotifications]);
+  useDashboardHeaderMetrics("notifications", [
+    { label: "Unread", value: isLoading ? "—" : unreadCount, icon: "clock" },
+    { label: "Alerts", value: isLoading ? "—" : allNotifications.length, icon: "rows" },
+  ]);
 
   useEffect(() => {
     if (notifications.length >= 100) setHasMore(true);
@@ -80,11 +85,8 @@ export default function NotificationsPage() {
     <div className="w-full min-w-0 space-y-6">
       <section className="min-w-0">
         <div data-page-toolbar className="relative flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-          <div>
-            <h1 className="flex items-center gap-1.5"><Bell className="h-4 w-4 text-primary" />Notifications</h1>
-          </div>
+          <DashboardPageMetrics />
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="h-8 rounded-full px-3">{unreadCount} unread</Badge>
             <Button variant="outline" size="sm" disabled={!unreadCount} onClick={() => void markAllAsRead()}>
               <CheckCheck className="mr-2 h-4 w-4" /> Mark all read
             </Button>

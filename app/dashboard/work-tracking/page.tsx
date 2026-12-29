@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { Loader2, UserPlus } from "lucide-react";
 import { ManageWorkersModal } from "@/components/modals/manage-workers-modal";
 import { WorkTrackingHeader } from "@/components/work-tracking/work-tracking-header";
+import { useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 import type {
   WorkerOption,
   WorkAssignment as AssignmentInfo,
@@ -92,6 +93,12 @@ export default function WorkTrackingCalendarPage() {
   }, [data]);
 
   const workers = data?.workers ?? [];
+  const lineCount = data?.days.reduce((total, day) => total + day.lines.length, 0) ?? 0;
+  useDashboardHeaderMetrics(`work-tracking-${selectedMonth}-${selectedYear}`, [
+    { label: "Lines", value: loading ? "—" : lineCount, icon: "rows" },
+    { label: "Crew", value: loading ? "—" : workers.length, icon: "users" },
+    { label: "Days", value: loading ? "—" : data?.days.filter((day) => day.lines.length > 0).length ?? 0, icon: "activity" },
+  ]);
 
   const calendarDays = useMemo(() => {
     const monthStart = startOfMonth(new Date(selectedYear, selectedMonth - 1));

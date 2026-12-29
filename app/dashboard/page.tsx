@@ -212,20 +212,17 @@ export default function Dashboard() {
     totalLines > 0 ? Math.round((completedLines / totalLines) * 100) : 0;
 
   return (
-    <div className="min-w-0 space-y-3.5 2xl:space-y-4">
+    <div data-dashboard-home="" className="min-w-0 space-y-3.5 2xl:space-y-4">
       {loading ? (
         <DashboardSkeleton />
       ) : (
         <>
           <header className="flex min-w-0 flex-col gap-2.5 border-b border-border/60 pb-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
-              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">NNS Enterprise · Overview</p>
+              <p className="mb-0.5 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">NNS ENTERPRISE · OVERVIEW</p>
               <h1 className="text-xl font-extrabold leading-tight tracking-tight sm:text-2xl">
                 Operations dashboard
               </h1>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Monthly performance, field activity, and stock at a glance
-              </p>
             </div>
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
               <MonthYearPicker

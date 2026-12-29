@@ -50,6 +50,7 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { AddJobVacancyModal } from "@/components/modals/add-job-vacancy-modal";
 import type { JobVacancy } from "@/types/content";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 export default function CareersPage() {
   const [jobVacancies, setJobVacancies] = useState<JobVacancy[]>([]);
@@ -167,19 +168,16 @@ export default function CareersPage() {
     const matchesStatus = statusFilter === "all" || job.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+  useDashboardHeaderMetrics("careers", [
+    { label: "Jobs", value: loading ? "—" : jobVacancies.length, icon: "rows" },
+    { label: "Active", value: loading ? "—" : jobVacancies.filter((job) => job.status === "active").length, icon: "check" },
+  ]);
 
   return (
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       <div className='flex flex-col gap-4'>
         <div data-page-toolbar className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
-          <div>
-            <h1 className='text-2xl sm:text-3xl font-bold tracking-tight'>
-              Career Management
-            </h1>
-            <p className='text-muted-foreground'>
-              Manage job vacancies and career opportunities
-            </p>
-          </div>
+          <DashboardPageMetrics />
           <Button
             onClick={() => setShowAddModal(true)}
             className='w-full sm:w-auto'

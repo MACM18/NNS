@@ -19,6 +19,7 @@ import {
 import { LineDetailsTable } from "@/components/tables/enhanced-line-details-table";
 import { AssigneeManagementModal } from "@/components/modals/assignee-management-modal";
 import { useAuth } from "@/contexts/auth-context";
+import { DashboardPageMetrics } from "@/contexts/dashboard-header-context";
 import { AuthWrapper } from "@/components/auth/auth-wrapper";
 import { Button } from "@/components/ui/button";
 
@@ -75,12 +76,7 @@ export default function LineDetailsPage() {
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       {/* Page Header */}
       <div data-page-toolbar className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
-        <div>
-          <h1 className='text-2xl sm:text-3xl font-bold'>Line Details</h1>
-          <p className='text-muted-foreground'>
-            Manage telecom line installations and track progress
-          </p>
-        </div>
+        <DashboardPageMetrics />
         <div className='grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto'>
           <Button
             variant='outline'

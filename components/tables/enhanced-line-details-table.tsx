@@ -58,6 +58,7 @@ import {
 } from "@/components/ui/collapsible";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNotification } from "@/contexts/notification-context";
+import { useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 import { useAuth } from "@/contexts/auth-context";
 import {
   Dialog,
@@ -303,6 +304,12 @@ export function LineDetailsTable({
   }, [data, searchTerm, statusFilter, sortField, sortDirection]);
 
   const mobileDetailLine = filteredData.find((line) => line.id === mobileDetailId) ?? null;
+  const completedCount = filteredData.filter((line) => line.status === "completed").length;
+  useDashboardHeaderMetrics(`lines-${selectedMonth}-${selectedYear}`, [
+    { label: "Lines", value: loading ? "—" : filteredData.length, icon: "rows" },
+    { label: "Done", value: loading ? "—" : completedCount, icon: "check" },
+    { label: "Open", value: loading ? "—" : Math.max(0, filteredData.length - completedCount), icon: "clock" },
+  ]);
 
   const handleSort = (field: string) => {
     if (sortField === field) {

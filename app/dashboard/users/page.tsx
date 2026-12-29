@@ -3,6 +3,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { UserManagementTabs } from "@/components/users/user-management-tabs";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { DashboardPageMetrics } from "@/contexts/dashboard-header-context";
 
 export default function UsersPage() {
   const { user, role, loading } = useAuth();
@@ -20,7 +21,7 @@ export default function UsersPage() {
 
   return (
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
-      <div data-page-toolbar><h1 className='text-2xl sm:text-3xl font-bold'>Users Management</h1></div>
+      <div data-page-toolbar><DashboardPageMetrics /></div>
       <UserManagementTabs />
     </div>
   );

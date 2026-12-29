@@ -22,6 +22,7 @@ import {
   type SearchFilters,
 } from "@/components/search/advanced-search-filters";
 import Link from "next/link";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 interface SearchResult {
   id: string;
@@ -49,6 +50,9 @@ export default function SearchPage() {
   const [limit] = useState<number>(20);
   const [total, setTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  useDashboardHeaderMetrics("search", [
+    { label: "Results", value: isSearching ? "…" : total ?? results.length, icon: "activity" },
+  ]);
 
   useEffect(() => {
     const query = searchParams.get("q");
@@ -175,10 +179,7 @@ export default function SearchPage() {
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       {/* Page Header with Back Button */}
       <div data-page-toolbar className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
-        <div className='flex items-center gap-2'>
-          <Search className='h-6 w-6' />
-          <h1 className='text-2xl sm:text-3xl font-bold'>Advanced Search</h1>
-        </div>
+        <DashboardPageMetrics />
         <Link href='/dashboard' aria-label='Back to Dashboard'>
           <Button variant='ghost' size='sm'>
             <ArrowLeft className='mr-2 h-4 w-4' /> Back to Dashboard

@@ -25,6 +25,7 @@ import { AddDrumModal } from "@/components/modals/add-drum-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { AuthWrapper } from "@/components/auth/auth-wrapper";
 import { useNotification } from "@/contexts/notification-context";
+import { useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 // Extracted UI Components
 import { CriticalAlerts } from "@/components/inventory/critical-alerts";
@@ -174,6 +175,12 @@ export default function InventoryPage() {
   const [drumStatusFilter, setDrumStatusFilter] = useState("active");
 
   const { addNotification } = useNotification();
+
+  useDashboardHeaderMetrics("inventory", [
+    { label: "Items", value: loadingData ? "—" : inventoryItems.length, icon: "package" },
+    { label: "Drums", value: loadingData ? "—" : drums.filter((drum) => String(drum.status).toLowerCase() === "active").length, icon: "activity" },
+    { label: "Invoices", value: loadingData ? "—" : invoices.length, icon: "rows" },
+  ]);
 
   const setSectionError = (section: InventorySection, message?: string) => {
     setSectionErrors((current) => {

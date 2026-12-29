@@ -21,7 +21,7 @@ const sections = [
 export function InventorySectionNav({ counts }: InventorySectionNavProps) {
   return (
     <div className="-mx-1 overflow-x-auto px-1 pb-1">
-      <TabsList className="flex h-auto min-w-max gap-1.5 rounded-2xl border border-border/50 bg-muted/30 p-1.5 shadow-xs backdrop-blur-md lg:grid lg:min-w-0 lg:grid-cols-5">
+      <TabsList className="flex h-auto min-w-max gap-1.5 rounded-2xl border border-border/50 bg-muted/30 p-2.5 shadow-xs backdrop-blur-md lg:grid lg:min-w-0 lg:grid-cols-5">
         {sections.map(({ value, label, description, icon: Icon }) => (
           <TabsTrigger
             key={value}

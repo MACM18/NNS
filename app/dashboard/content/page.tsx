@@ -41,6 +41,7 @@ import { toast } from "@/hooks/use-toast";
 import { AddPostModal } from "@/components/modals/add-post-modal";
 import { AddBlogModal } from "@/components/modals/add-blog-modal";
 import type { Post, Blog } from "@/types/content";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 export default function ContentPage() {
   const [posts, setPosts] = useState<Post[]>([]);
@@ -58,6 +59,10 @@ export default function ContentPage() {
     type: "post" | "blog";
     id: number;
   } | null>(null);
+  useDashboardHeaderMetrics("content", [
+    { label: "Posts", value: loading ? "—" : posts.length, icon: "rows" },
+    { label: "Articles", value: loading ? "—" : blogs.length, icon: "activity" },
+  ]);
 
   useEffect(() => {
     fetchData();
@@ -199,14 +204,7 @@ export default function ContentPage() {
     <div className='min-w-0 space-y-4 2xl:space-y-6'>
       <div className='flex flex-col gap-4'>
         <div data-page-toolbar className='flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4'>
-          <div>
-            <h1 className='text-2xl sm:text-3xl font-bold tracking-tight'>
-              Content Management
-            </h1>
-            <p className='text-muted-foreground'>
-              Manage your posts and blog articles
-            </p>
-          </div>
+          <DashboardPageMetrics />
         </div>
 
         <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-4'>

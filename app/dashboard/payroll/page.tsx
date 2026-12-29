@@ -70,6 +70,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useNotification } from "@/contexts/notification-context";
 import { useAuth } from "@/contexts/auth-context";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 import type {
   PayrollPeriod,
   PaymentType,
@@ -157,6 +158,11 @@ export default function PayrollPage() {
     name: "",
     paymentType: "per_line" as PaymentType,
   });
+
+  useDashboardHeaderMetrics("payroll", [
+    { label: "Periods", value: loading ? "—" : periods.length, icon: "rows" },
+    { label: "Workers", value: loading ? "—" : workers.length, icon: "users" },
+  ]);
 
   const { addNotification } = useNotification();
   const { role } = useAuth();
@@ -496,12 +502,7 @@ export default function PayrollPage() {
   return (
     <div className='min-w-0 flex-1 space-y-4 p-0 2xl:p-8'>
       <div data-page-toolbar className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4'>
-        <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Payroll</h1>
-          <p className='text-muted-foreground'>
-            Manage worker payments and salary processing
-          </p>
-        </div>
+        <DashboardPageMetrics />
         <div className='flex flex-col sm:flex-row gap-2'>
           {canManage && (
             <>

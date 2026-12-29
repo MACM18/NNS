@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 type Worker = { id: string; fullName: string };
 type Entry = {
@@ -311,6 +312,12 @@ export default function DailyBookPage() {
   const f1 = Math.abs(reading("cableStart") - reading("cableMiddle"));
   const g1 = Math.abs(reading("cableMiddle") - reading("cableEnd"));
   const totalCable = f1 + g1;
+  const completedEntries = entries.filter((entry) => entry.status === "completed").length;
+  useDashboardHeaderMetrics("daily-book", [
+    { label: "Entries", value: loading ? "—" : entries.length, icon: "rows" },
+    { label: "Done", value: loading ? "—" : completedEntries, icon: "check" },
+    { label: "Open", value: loading ? "—" : Math.max(0, entries.length - completedEntries), icon: "clock" },
+  ]);
 
   const entryEditorContent = selectedEntry ? <>
     <div className="flex flex-col gap-3 border-b bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
@@ -360,9 +367,9 @@ export default function DailyBookPage() {
   </> : null;
 
   return <div className="w-full min-w-0 space-y-3 pb-3">
-    <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div><p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-primary"><BookOpen className="h-4 w-4" /> Field operations</p><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Daily Book</h1><p className="mt-1 text-sm text-muted-foreground">Add today’s work as it happens. Entries save as you move through the fields.</p></div>
-      <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Previous day" onClick={() => void navigateDate(shortDate(date, -1))}><ChevronLeft className="h-4 w-4" /></Button><div className="relative min-w-0 flex-1 sm:flex-none"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="date" value={date} onChange={(event) => event.target.value && void navigateDate(event.target.value)} className="h-10 w-full pl-9 sm:w-[170px]" aria-label="Work date" /></div><Button variant="outline" size="icon" aria-label="Next day" onClick={() => void navigateDate(shortDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button></div>
+    <header data-page-toolbar className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <DashboardPageMetrics />
+      <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Previous day" onClick={() => void navigateDate(shortDate(date, -1))}><ChevronLeft className="h-4 w-4" /></Button><div className="relative min-w-0 flex-1 sm:flex-none"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="date" value={date} onChange={(event) => event.target.value && void navigateDate(event.target.value)} className="h-10 w-full pl-11 pr-2 sm:w-[170px]" aria-label="Work date" /></div><Button variant="outline" size="icon" aria-label="Next day" onClick={() => void navigateDate(shortDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button></div>
     </header>
 
     {error && !selectedId && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}

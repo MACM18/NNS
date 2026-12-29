@@ -4,6 +4,7 @@ import { Plus, RefreshCw, SlidersHorizontal, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { DashboardPageMetrics } from "@/contexts/dashboard-header-context";
 
 interface InventoryWorkspaceHeaderProps {
   lastRefreshedAt: Date | null;
@@ -29,7 +30,7 @@ export function InventoryWorkspaceHeader({
   return (
     <header data-page-toolbar className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b pb-2">
       <div className="flex min-w-0 items-center gap-2">
-        <h1>Inventory</h1>
+        <DashboardPageMetrics />
         <span className="hidden text-[10px] text-muted-foreground sm:inline" aria-live="polite">
           {lastRefreshedAt
             ? `Updated ${lastRefreshedAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`

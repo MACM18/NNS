@@ -11,6 +11,7 @@ import { useNotification } from "@/contexts/notification-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 type MonthTotal = { month: number; label: string; totalBilled: number; amountA: number; amountB: number; invoicePairs: number; lines: number };
 type AnalyticsData = {
@@ -54,18 +55,22 @@ export default function InvoiceAnalyticsPage() {
 
   useEffect(() => { if (user) void loadAnalytics(); }, [user, loadAnalytics]);
 
-  if (!user) return <AuthWrapper />;
-
   const summary = data?.allTime;
   const hasYearData = Boolean(data?.byMonth.some(item => item.invoicePairs > 0));
+  useDashboardHeaderMetrics("invoice-analytics", [
+    { label: "Billed", value: summary ? compactMoney(summary.totalBilled) : "—", icon: "money" },
+    { label: "Pairs", value: summary?.invoicePairs ?? "—", icon: "rows" },
+    { label: "Lines", value: summary?.lines ?? "—", icon: "activity" },
+  ]);
+
+  if (!user) return <AuthWrapper />;
+
   return (
     <div className="w-full min-w-0 space-y-6 px-1 sm:px-2">
-      <header className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header data-page-toolbar className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Button variant="ghost" size="sm" className="mb-2 -ml-3" onClick={() => router.push("/dashboard/invoices")}><ArrowLeft className="mr-2 h-4 w-4" />Invoice archive</Button>
-          <p className="mb-1 text-sm font-medium uppercase tracking-[0.16em] text-primary">Billing workspace</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Invoice analytics</h1>
-          <p className="mt-1 text-sm text-muted-foreground">A/B invoices are combined into one monthly job total and line count.</p>
+          <DashboardPageMetrics />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Select value={year} onValueChange={setYear}>
@@ -75,7 +80,7 @@ export default function InvoiceAnalyticsPage() {
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => void loadAnalytics(true)} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />Refresh</Button>
-          <Button variant="outline" asChild><Link href="/dashboard/invoices"><FileText className="mr-2 h-4 w-4" />View invoices</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link href="/dashboard/invoices"><FileText className="mr-2 h-4 w-4" />View invoices</Link></Button>
         </div>
       </header>
 

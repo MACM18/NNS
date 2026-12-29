@@ -21,6 +21,7 @@ import { TableSkeleton } from "@/components/skeletons/table-skeleton";
 import { useAuth } from "@/contexts/auth-context";
 import { useNotification } from "@/contexts/notification-context";
 import { formatMonthlyInvoiceDisplayNumber } from "@/lib/monthly-report-pdf";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 type InvoiceRecord = InvoiceRecordForPdf;
 
@@ -69,19 +70,20 @@ export default function InvoicesPage() {
 
   useEffect(() => { if (user) void fetchInvoices(); }, [user, fetchInvoices]);
 
+  const years = Array.from(new Set([...Array.from({ length: 6 }, (_, index) => new Date().getFullYear() - index), ...invoices.map(invoice => invoice.year).filter(Boolean)])).sort((a, b) => b - a);
+  useDashboardHeaderMetrics("invoices", [
+    { label: "Invoices", value: loading ? "—" : pagination.total, icon: "rows" },
+    { label: "Showing", value: loading ? "—" : invoices.length, icon: "activity" },
+  ]);
+
   if (!user) return <AuthWrapper />;
 
-  const years = Array.from(new Set([...Array.from({ length: 6 }, (_, index) => new Date().getFullYear() - index), ...invoices.map(invoice => invoice.year).filter(Boolean)])).sort((a, b) => b - a);
   return (
     <div className="min-h-full w-full min-w-0 space-y-5 px-1 sm:px-2">
-      <header className="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="mb-1 text-sm font-medium uppercase tracking-[0.16em] text-primary">Billing workspace</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Invoices</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Prepare, review, and manage service invoices for each month.</p>
-        </div>
+      <header data-page-toolbar className="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-end md:justify-between">
+        <DashboardPageMetrics />
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" asChild><Link href="/dashboard/invoices/analytics"><FileText className="mr-2 h-4 w-4" />Analytics</Link></Button>
+          <Button variant="outline" size="sm" asChild><Link href="/dashboard/invoices/analytics"><FileText className="mr-2 h-4 w-4" />Analytics</Link></Button>
           {canEditSettings && <Button variant="outline" onClick={() => setActiveTab("settings")}><Settings className="mr-2 h-4 w-4" />Invoice settings</Button>}
           {canManage && <Button onClick={() => router.push("/dashboard/invoices/create")}><FilePlus2 className="mr-2 h-4 w-4" />Create invoices</Button>}
         </div>

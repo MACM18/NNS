@@ -11,6 +11,7 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MonthYearPicker } from "@/components/ui/month-year-picker";
 import { GenerateMonthlyInvoicesModal } from "@/components/modals/generate-monthly-invoices-modal";
+import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
 type Document = { id: string; reportType: string; title: string; fileName: string };
 type Version = { id: string; version: number; status: string; createdAt: string; publishedAt: string | null; shareActive: boolean; shareRevokedAt: string | null; documents: Document[] };
@@ -38,6 +39,13 @@ export function MonthlyReportsPage() {
   const [savedRecipientsError, setSavedRecipientsError] = useState("");
   const [emailBusy, setEmailBusy] = useState(false);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const draftCount = reports.reduce((count, report) => count + report.versions.filter((version) => version.status === "draft").length, 0);
+  const publishedCount = reports.reduce((count, report) => count + report.versions.filter((version) => version.status === "published").length, 0);
+  useDashboardHeaderMetrics("monthly-reports", [
+    { label: "Months", value: loading ? "—" : reports.length, icon: "rows" },
+    { label: "Drafts", value: loading ? "—" : draftCount, icon: "clock" },
+    { label: "Published", value: loading ? "—" : publishedCount, icon: "check" },
+  ]);
   const refreshSequence = useRef(0);
   const parsedEmailRecipients = [...new Set(emailRecipients.split(/[\n,;]/).map(value => value.trim().toLowerCase()).filter(Boolean))];
 
@@ -260,7 +268,7 @@ export function MonthlyReportsPage() {
 
   return <div className="w-full min-w-0 space-y-5 p-4 md:p-6">
     <div data-page-toolbar className="flex flex-wrap items-start justify-between gap-3">
-      <div><h1 className="text-2xl font-semibold">Monthly Reports</h1><p className="mt-1 text-sm text-muted-foreground">Spreadsheet-style monthly PDFs, saved as reviewed snapshots.</p></div>
+      <DashboardPageMetrics />
       {manager && <div className="flex flex-wrap items-center gap-2">
         <MonthYearPicker date={selectedMonth} onDateChange={setSelectedMonth} />
         <Button variant="outline" onClick={() => setConfirmation({ kind: "redesign" })} disabled={Boolean(busy) || reports.length === 0}>{busy === "redesign-all" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}Regenerate all archived PDFs</Button>

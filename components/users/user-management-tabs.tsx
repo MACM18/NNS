@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,10 @@ export function UserManagementTabs() {
   const [editUser, setEditUser] = useState<any | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [deleteUser, setDeleteUser] = useState<any | null>(null);
+  useDashboardHeaderMetrics("users", [
+    { label: "Active", value: loading ? "—" : activeUsers.length, icon: "users" },
+    { label: "Pending", value: loading ? "—" : pendingUsers.length, icon: "clock" },
+  ]);
 
   useEffect(() => {
     fetchUsers();
