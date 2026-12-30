@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 
 import {
   DropdownMenu,
@@ -11,10 +11,6 @@ import {
 import {
   Search,
   ChevronDown,
-  Eye,
-  Users,
-  MapPin,
-  Zap,
   Trash2,
   Edit2,
   Columns,
@@ -50,13 +46,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useNotification } from "@/contexts/notification-context";
 import { useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 import { useAuth } from "@/contexts/auth-context";
@@ -67,7 +57,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { EditTelephoneLineModal } from "@/components/modals/edit-telephone-line-modal";
+import { AddTelephoneLineModal } from "@/components/modals/add-telephone-line-modal";
 import { TableSkeleton } from "@/components/skeletons/table-skeleton";
 
 interface LineDetail {
@@ -140,22 +130,6 @@ interface LineDetailsTableProps {
   onRefresh: () => void;
 }
 
-type TelephoneLineModalPayload = {
-  id: string;
-  line_number: string;
-  customer_name: string;
-  customer_address: string;
-  installation_date: string;
-  status: "active" | "inactive" | "suspended";
-  monthly_fee: number;
-  notes?: string;
-  drum_id?: string;
-  cable_used?: number;
-  cable_start?: number;
-  cable_middle?: number;
-  cable_end?: number;
-};
-
 export function LineDetailsTable({
   selectedMonth,
   selectedYear,
@@ -171,13 +145,12 @@ export function LineDetailsTable({
   >("all");
   const [sortField, setSortField] = useState<string>("date");
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("desc");
-  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [completeDialogOpen, setCompleteDialogOpen] = useState(false);
   const [completingLineId, setCompletingLineId] = useState<string | null>(null);
-  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [workspaceEditing, setWorkspaceEditing] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedLine, setSelectedLine] = useState<LineDetail | null>(null);
-  const [mobileDetailId, setMobileDetailId] = useState<string | null>(null);
   const [statusLoadingId, setStatusLoadingId] = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [completeLoading, setCompleteLoading] = useState(false);
@@ -199,31 +172,11 @@ export function LineDetailsTable({
   const { addNotification } = useNotification();
   const { role } = useAuth();
 
-  const toTelephoneLinePayload = useCallback(
-    (line: LineDetail | null): TelephoneLineModalPayload | null => {
-      if (!line) return null;
-      return {
-        id: line.id,
-        line_number: line.telephone_no ?? "",
-        customer_name: line.name ?? "",
-        customer_address: line.address ?? "",
-        installation_date: line.date ?? new Date().toISOString().split("T")[0],
-        status: "active",
-        monthly_fee: 0,
-        drum_id: line.drum_number ?? undefined,
-        cable_used: line.total_cable ?? 0,
-        cable_start: line.cable_start ?? 0,
-        cable_middle: line.cable_middle ?? 0,
-        cable_end: line.cable_end ?? 0,
-      };
-    },
-    []
-  );
-
-  const modalLine = useMemo(
-    () => toTelephoneLinePayload(selectedLine),
-    [selectedLine, toTelephoneLinePayload]
-  );
+  const openLineWorkspace = (line: LineDetail, edit = false) => {
+    setSelectedLine(line);
+    setWorkspaceEditing(edit);
+    setWorkspaceOpen(true);
+  };
 
   useEffect(() => {
     fetchData();
@@ -303,7 +256,6 @@ export function LineDetailsTable({
     });
   }, [data, searchTerm, statusFilter, sortField, sortDirection]);
 
-  const mobileDetailLine = filteredData.find((line) => line.id === mobileDetailId) ?? null;
   const completedCount = filteredData.filter((line) => line.status === "completed").length;
   useDashboardHeaderMetrics(`lines-${selectedMonth}-${selectedYear}`, [
     { label: "Lines", value: loading ? "—" : filteredData.length, icon: "rows" },
@@ -319,29 +271,6 @@ export function LineDetailsTable({
       setSortDirection("asc");
     }
   };
-
-  const toggleRowExpansion = (id: string) => {
-    const newExpanded = new Set(expandedRows);
-    if (newExpanded.has(id)) {
-      newExpanded.delete(id);
-    } else {
-      newExpanded.add(id);
-    }
-    setExpandedRows(newExpanded);
-  };
-
-  const getStatusBadge = (line: LineDetail) =>
-    line.status === "completed" ? (
-      <Badge className='bg-green-100 text-green-800 border-green-200'>
-        Completed
-      </Badge>
-    ) : line.status === "in_progress" ? (
-      <Badge className='border-blue-200 bg-blue-100 text-blue-800'>In Progress</Badge>
-    ) : (
-      <Badge className='bg-orange-100 text-orange-800 border-orange-200'>
-        Pending
-      </Badge>
-    );
 
   const updateLineStatus = async (line: LineDetail, newStatus: string) => {
     setStatusLoadingId(line.id);
@@ -365,249 +294,6 @@ export function LineDetailsTable({
       setStatusLoadingId(null);
     }
   };
-
-  const isPowerHigh = (value: number) => value >= 30;
-
-  const MaterialUsageCard = ({ line }: { line: LineDetail }) => (
-    <Card>
-      <CardHeader className='pb-3'>
-        <CardTitle className='text-sm'>Material Usage</CardTitle>
-      </CardHeader>
-      <CardContent className='space-y-2'>
-        <div className='grid grid-cols-4 gap-2 text-xs'>
-          {[
-            { label: "C Hook", value: line.c_hook },
-            { label: "L Hook", value: line.l_hook },
-            { label: "Retainers", value: line.retainers },
-            { label: "Nut & Bolt", value: line.nut_bolt },
-            { label: "U Clip", value: line.u_clip },
-            { label: "Concrete Nail", value: line.concrete_nail },
-            { label: "Roll Plug", value: line.roll_plug },
-            { label: "Screw Nail", value: line.screw_nail },
-            { label: "Socket", value: line.socket },
-            { label: "Bend", value: line.bend },
-            { label: "RJ11", value: line.rj11 },
-            { label: "RJ12", value: line.rj12 },
-            { label: "RJ45", value: line.rj45 },
-            { label: "Fiber Rosette", value: line.fiber_rosette },
-            { label: "S Rosette", value: line.s_rosette },
-            { label: "FAC", value: line.fac },
-            { label: "Drop Wire Cable", value: line.total_cable },
-            { label: "Top Bolt", value: line.top_bolt },
-            { label: "Internal Wire", value: line.internal_wire },
-            { label: "Casing", value: line.casing },
-            { label: "C Tie", value: line.c_tie },
-            { label: "C Clip", value: line.c_clip },
-            { label: "Conduit", value: line.conduit },
-            { label: "Tag Tie", value: line.tag_tie },
-            { label: "Flexible", value: line.flexible },
-            { label: "Cat5", value: line.cat5 },
-            { label: "Pole 67", value: line.pole_67 },
-            { label: "Pole", value: line.pole },
-          ]
-            .filter((item) => (item.value ?? 0) > 0)
-            .map((item) => (
-              <div key={item.label} className='flex justify-between'>
-                <span className='text-muted-foreground'>{item.label}:</span>
-                <span className='font-medium'>{item.value}</span>
-              </div>
-            ))}
-        </div>
-      </CardContent>
-    </Card>
-  );
-
-  const ExpandedRowContent = ({ line }: { line: LineDetail }) => (
-    <div className='p-6 bg-muted/30 rounded-lg space-y-6'>
-      <div className='grid grid-cols-1 md:grid-cols-3 gap-6'>
-        {/* Technical Details */}
-        <Card>
-          <CardHeader className='pb-3'>
-            <CardTitle className='text-sm flex items-center gap-2'>
-              <Zap className='h-4 w-4' />
-              Technical Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className='space-y-2'>
-            <div className='space-y-1 border-b pb-2'>
-              <span className='text-sm text-muted-foreground'>Address:</span>
-              <p className='break-words font-medium'>{line.address || "Not provided"}</p>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>DP:</span>
-              <Badge variant='outline'>{line.dp}</Badge>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>Power (DP):</span>
-              <span
-                className={`font-medium ${isPowerHigh(line.power_dp) ? "text-red-600" : "text-green-600"
-                  }`}
-              >
-                {line.power_dp ? Number(line.power_dp).toFixed(2) : "N/A"}
-                {isPowerHigh(line.power_dp) && " ⚠️"}
-              </span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>
-                Power (Inbox):
-              </span>
-              <span
-                className={`font-medium ${isPowerHigh(line.power_inbox)
-                  ? "text-red-600"
-                  : "text-green-600"
-                  }`}
-              >
-                {line.power_inbox ? Number(line.power_inbox).toFixed(2) : "N/A"}
-                {isPowerHigh(line.power_inbox) && " ⚠️"}
-              </span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>Status:</span>
-              {getStatusBadge(line)}
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>ONT Serial:</span>
-              <span className='font-medium'>{line.ont_serial || "N/A"}</span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>
-                Voice Test No:
-              </span>
-              <span className='font-medium'>{line.voice_test_no || "N/A"}</span>
-            </div>
-            <div className='flex justify-between'>
-              <span className='text-sm text-muted-foreground'>STB Serial:</span>
-              <span className='font-medium'>{line.stb_serial || "N/A"}</span>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Cable Measurements */}
-        <Card>
-          <CardHeader className='pb-3'>
-            <CardTitle className='text-sm flex items-center gap-2'>
-              <MapPin className='h-4 w-4' />
-              Cable Measurements
-            </CardTitle>
-          </CardHeader>
-          <CardContent className='space-y-2'>
-            <div className='grid grid-cols-3 gap-2 text-xs'>
-              <div>
-                <span className='text-muted-foreground'>Start:</span>
-                <p className='font-medium'>
-                  {Number(line.cable_start || 0).toFixed(2)}m
-                </p>
-              </div>
-              <div>
-                <span className='text-muted-foreground'>Middle:</span>
-                <p className='font-medium'>
-                  {Number(line.cable_middle || 0).toFixed(2)}m
-                </p>
-              </div>
-              <div>
-                <span className='text-muted-foreground'>End:</span>
-                <p className='font-medium'>
-                  {Number(line.cable_end || 0).toFixed(2)}m
-                </p>
-              </div>
-            </div>
-            <div className='border-t pt-2 space-y-1'>
-              <div className='flex justify-between'>
-                <span className='text-sm text-muted-foreground'>F1:</span>
-                <span className='font-medium text-blue-600'>
-                  {Number(line.f1 || 0).toFixed(2)}m
-                </span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-sm text-muted-foreground'>G1:</span>
-                <span className='font-medium text-blue-600'>
-                  {Number(line.g1 || 0).toFixed(2)}m
-                </span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-sm text-muted-foreground'>Total:</span>
-                <span className='font-medium text-green-600'>
-                  {Number(line.total_cable || 0).toFixed(2)}m
-                </span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-sm text-muted-foreground'>Wastage:</span>
-                <span className='font-medium text-orange-600'>
-                  {Number(line.wastage || 0).toFixed(2)}m
-                </span>
-              </div>
-              <div className='flex justify-between'>
-                <span className='text-sm text-muted-foreground'>Drum No:</span>
-                <span className='font-medium'>{line.drum_number || "N/A"}</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Assignees */}
-        <Card>
-          <CardHeader className='pb-3'>
-            <CardTitle className='text-sm flex items-center gap-2'>
-              <Users className='h-4 w-4' />
-              Assigned Team
-            </CardTitle>
-          </CardHeader>
-          <CardContent className='space-y-2'>
-            {line.assignees && line.assignees.length > 0 ? (
-              <div className='space-y-2'>
-                {line.assignees.map((assignee) => (
-                  <div key={assignee.id} className='flex items-center gap-2'>
-                    <Avatar className='h-6 w-6'>
-                      <AvatarFallback className='text-xs'>
-                        {assignee.full_name?.charAt(0) || "U"}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className='flex-1 min-w-0'>
-                      <p className='text-sm font-medium truncate'>
-                        {assignee.full_name}
-                      </p>
-                      <p className='text-xs text-muted-foreground'>
-                        {assignee.role}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className='text-sm text-muted-foreground'>No assignees</p>
-            )}
-            <Button
-              size='sm'
-              variant='outline'
-              onClick={() => { setMobileDetailId(null); onAssigneeManage(line.id); }}
-              className='w-full mt-2'
-            >
-              <Users className='h-3 w-3 mr-1' />
-              Manage Team
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Material Usage - Collapsible */}
-      <Collapsible>
-        <CollapsibleTrigger asChild>
-          <Button variant='outline' className='w-full'>
-            <ChevronDown className='h-4 w-4 mr-2' />
-            View Material Usage Details
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent className='mt-4'>
-          <MaterialUsageCard line={line} />
-        </CollapsibleContent>
-      </Collapsible>
-
-      <div className='text-xs text-muted-foreground'>
-        Installation Date: {new Date(line.date).toLocaleDateString()} | Added:{" "}
-        {new Date(line.created_at).toLocaleDateString()}
-      </div>
-    </div>
-  );
 
   const handleCompleteLine = async (lineId: string) => {
     setCompletingLineId(lineId);
@@ -693,10 +379,7 @@ export function LineDetailsTable({
   };
 
   // Edit logic
-  const handleEditLine = (line: LineDetail) => {
-    setSelectedLine(line);
-    setEditModalOpen(true);
-  };
+  const handleEditLine = (line: LineDetail) => openLineWorkspace(line, true);
 
   if (loading) {
     return <TableSkeleton columns={10} rows={8} />;
@@ -780,7 +463,14 @@ export function LineDetailsTable({
       {/* Table */}
       <div className='space-y-2 lg:hidden'>
         {filteredData.map((line) => (
-          <button key={line.id} type='button' onClick={() => setMobileDetailId(line.id)} className='w-full min-w-0 rounded-xl border bg-card p-3.5 text-left shadow-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'>
+          <div
+            key={line.id}
+            role='button'
+            tabIndex={0}
+            onClick={() => openLineWorkspace(line)}
+            onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openLineWorkspace(line); } }}
+            className='w-full min-w-0 cursor-pointer rounded-xl border bg-card p-4 text-left shadow-sm transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+          >
             <div className='flex min-w-0 items-start justify-between gap-3'>
               <div className='min-w-0'>
                 <span className='flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground'><Phone className='h-3 w-3' />Line</span>
@@ -788,7 +478,12 @@ export function LineDetailsTable({
                 <p className='mt-0.5 truncate text-sm text-muted-foreground'>{line.name || "Customer name not set"}</p>
                 {line.sheet_sync_status && <p className='mt-1 text-[11px] text-muted-foreground'>Sheet: {line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status}</p>}
               </div>
-              {getStatusBadge(line)}
+              <div onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+                <Select value={line.status === "in_progress" ? "in_progress" : line.status || "pending"} onValueChange={(value) => void updateLineStatus(line, value)} disabled={statusLoadingId === line.id}>
+                  <SelectTrigger className='h-8 w-[120px] text-xs' aria-label='Change status'><SelectValue /></SelectTrigger>
+                  <SelectContent><SelectItem value='pending'>Pending</SelectItem><SelectItem value='in_progress'>In Progress</SelectItem><SelectItem value='completed'>Completed</SelectItem></SelectContent>
+                </Select>
+              </div>
             </div>
             <div className='mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-xs sm:grid-cols-4'>
               <div className='min-w-0'><span className='block text-muted-foreground'>DP</span><span className='block truncate font-medium'>{line.dp || "—"}</span></div>
@@ -796,7 +491,12 @@ export function LineDetailsTable({
               <div><span className='flex items-center gap-1 text-muted-foreground'><CalendarDays className='h-3 w-3' />Date</span><span className='font-medium'>{new Date(line.date).toLocaleDateString()}</span></div>
               <div className='min-w-0'><span className='block text-muted-foreground'>Workers</span><span className='block truncate font-medium'>{line.assignees?.length ? line.assignees.map((person) => person.full_name).join(", ") : "Unassigned"}</span></div>
             </div>
-          </button>
+            {role && ["admin", "moderator"].includes(role) && <div className='mt-3 flex justify-end gap-2 border-t pt-3' onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>
+              <Button variant='outline' size='sm' onClick={() => handleEditLine(line)}><Edit2 className='mr-1.5 h-3.5 w-3.5' />Edit</Button>
+              <Button variant='destructive' size='sm' onClick={() => void handleDeleteLine(line)}><Trash2 className='mr-1.5 h-3.5 w-3.5' />Delete</Button>
+              {line.status !== "completed" && <Button variant='outline' size='sm' onClick={() => void handleCompleteLine(line.id)}>Complete</Button>}
+            </div>}
+          </div>
         ))}
       </div>
 
@@ -881,8 +581,13 @@ export function LineDetailsTable({
           </TableHeader>
           <TableBody>
             {filteredData.map((line) => (
-              <React.Fragment key={line.id}>
-                <TableRow>
+                <TableRow
+                  key={line.id}
+                  className='cursor-pointer hover:bg-muted/40 [&_td]:py-2.5'
+                  onClick={() => openLineWorkspace(line)}
+                  onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openLineWorkspace(line); } }}
+                  tabIndex={0}
+                >
                   {visibleColumns.has("telephone_no") && (
                     <TableCell className='font-medium'>
                       {line.telephone_no}
@@ -893,7 +598,7 @@ export function LineDetailsTable({
                     <TableCell>{line.name}</TableCell>
                   )}
                   {visibleColumns.has("dp") && (
-                    <TableCell>
+                    <TableCell onClick={(event) => event.stopPropagation()}>
                       <Badge variant='outline' className='font-mono text-xs'>
                         {line.dp}
                       </Badge>
@@ -907,7 +612,7 @@ export function LineDetailsTable({
                     </TableCell>
                   )}
                   {visibleColumns.has("status") && (
-                    <TableCell>
+                    <TableCell onClick={(event) => event.stopPropagation()}>
                       <div className='relative'>
                         <Select
                           value={
@@ -972,15 +677,8 @@ export function LineDetailsTable({
                     </TableCell>
                   )}
                   {visibleColumns.has("actions") && (
-                    <TableCell>
-                      <div className='flex gap-2'>
-                        <Button
-                          variant='ghost'
-                          size='sm'
-                          onClick={() => toggleRowExpansion(line.id)}
-                        >
-                          <Eye className='h-4 w-4' />
-                        </Button>
+                    <TableCell onClick={(event) => event.stopPropagation()} className='py-2.5'>
+                      <div className='flex items-center gap-2'>
                         {/* Edit button for admin/moderator only */}
                         {role && ["admin", "moderator"].includes(role) && (
                           <Button
@@ -1017,14 +715,6 @@ export function LineDetailsTable({
                     </TableCell>
                   )}
                 </TableRow>
-                {expandedRows.has(line.id) && (
-                  <TableRow>
-                    <TableCell colSpan={visibleColumns.size} className='p-0'>
-                      <ExpandedRowContent line={line} />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </React.Fragment>
             ))}
           </TableBody>
         </Table>
@@ -1037,34 +727,6 @@ export function LineDetailsTable({
           </p>
         </div>
       )}
-      <Dialog open={Boolean(mobileDetailLine)} onOpenChange={(open) => { if (!open) setMobileDetailId(null); }}>
-        <DialogContent className='max-h-[92dvh] w-[min(96vw,820px)] max-w-none overflow-y-auto rounded-2xl p-4 sm:p-6'>
-          {mobileDetailLine && <>
-            <DialogHeader>
-              <DialogTitle className='flex min-w-0 flex-wrap items-center gap-2 pr-8'>
-                <span className='truncate tabular-nums'>{mobileDetailLine.telephone_no}</span>
-                {getStatusBadge(mobileDetailLine)}
-              </DialogTitle>
-            </DialogHeader>
-            <div className='flex flex-wrap items-center gap-2 border-b pb-4'>
-              <Select
-                value={mobileDetailLine.status === "in_progress" ? "in_progress" : mobileDetailLine.status || "pending"}
-                onValueChange={(value) => void updateLineStatus(mobileDetailLine, value)}
-                disabled={statusLoadingId === mobileDetailLine.id}
-              >
-                <SelectTrigger className='w-full sm:w-[180px]' aria-label='Change line status'><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value='pending'>Pending</SelectItem><SelectItem value='in_progress'>In Progress</SelectItem><SelectItem value='completed'>Completed</SelectItem></SelectContent>
-              </Select>
-              {role && ["admin", "moderator"].includes(role) && <>
-                <Button variant='outline' onClick={() => { const line = mobileDetailLine; setMobileDetailId(null); handleEditLine(line); }}><Edit2 className='mr-2 h-4 w-4' />Edit</Button>
-                <Button variant='outline' onClick={() => { const line = mobileDetailLine; setMobileDetailId(null); void handleDeleteLine(line); }}><Trash2 className='mr-2 h-4 w-4' />Delete</Button>
-                {mobileDetailLine.status !== "completed" && <Button onClick={() => { const id = mobileDetailLine.id; setMobileDetailId(null); void handleCompleteLine(id); }}>Complete</Button>}
-              </>}
-            </div>
-            <ExpandedRowContent line={mobileDetailLine} />
-          </>}
-        </DialogContent>
-      </Dialog>
       {/* Complete Confirmation Dialog */}
       <Dialog open={completeDialogOpen} onOpenChange={setCompleteDialogOpen}>
         <DialogContent>
@@ -1102,15 +764,20 @@ export function LineDetailsTable({
         </DialogContent>
       </Dialog>
 
-      {/* Edit Modal */}
-      <EditTelephoneLineModal
-        isOpen={editModalOpen}
-        onClose={() => setEditModalOpen(false)}
+      <AddTelephoneLineModal
+        key={`${selectedLine?.id ?? "new"}-${workspaceEditing ? "edit" : "view"}`}
+        open={workspaceOpen}
+        onOpenChange={setWorkspaceOpen}
+        line={selectedLine}
+        startInEditMode={workspaceEditing}
         onSuccess={() => {
           onRefresh();
-          setEditModalOpen(false);
+          setWorkspaceOpen(false);
         }}
-        line={modalLine}
+        onManageTeam={(lineId) => {
+          setWorkspaceOpen(false);
+          onAssigneeManage(lineId);
+        }}
       />
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

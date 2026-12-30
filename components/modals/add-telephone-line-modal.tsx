@@ -29,11 +29,14 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertTriangle,
   Check,
   ChevronsUpDown,
   Calculator,
+  Edit2,
+  Users,
   Package,
   PlusCircle,
   Loader2,
@@ -55,6 +58,9 @@ interface AddTelephoneLineModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess: () => void;
+  line?: any | null;
+  startInEditMode?: boolean;
+  onManageTeam?: (lineId: string) => void;
 }
 
 interface DPSuggestion {
@@ -79,12 +85,18 @@ export function AddTelephoneLineModal({
   open,
   onOpenChange,
   onSuccess,
+  line = null,
+  startInEditMode = false,
+  onManageTeam,
 }: AddTelephoneLineModalProps) {
   const [mobileStep, setMobileStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const formBodyRef = useRef<HTMLDivElement>(null);
   const lineSteps = ["Installation", "Cable & drum", "Materials"];
   const [loading, setLoading] = useState(false);
+  const [lineDetailsLoading, setLineDetailsLoading] = useState(false);
+  const [viewMode, setViewMode] = useState(Boolean(line && !startInEditMode));
+  const [viewTab, setViewTab] = useState("overview");
   const [dpSuggestions, setDpSuggestions] = useState<DPSuggestion[]>([]);
   const [drumOptions, setDrumOptions] = useState<DrumOption[]>([]);
   const [dpOpen, setDpOpen] = useState(false);
@@ -105,7 +117,7 @@ export function AddTelephoneLineModal({
     issued_by: "",
     drawn_by: "",
   });
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<Record<string, any>>({
     // Basic Information
     date: new Date().toISOString().split("T")[0],
     phone_number: "",
@@ -162,7 +174,7 @@ export function AddTelephoneLineModal({
   });
 
   const { addNotification } = useNotification();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
 
   useEffect(() => {
     formBodyRef.current?.scrollTo({ top: 0 });
@@ -206,11 +218,60 @@ export function AddTelephoneLineModal({
 
   // Fetch available drums when modal opens
   useEffect(() => {
+    let active = true;
     if (open) {
       setMobileStep(0);
+      setViewMode(Boolean(line && !startInEditMode));
+      setViewTab("overview");
+      setDpValidationError("");
       fetchDrumOptions();
+      if (line) {
+        setLineDetailsLoading(true);
+        const loadLine = async () => {
+          try {
+            const [lineResponse, usageResponse] = await Promise.all([
+              fetch(`/api/lines/${line.id}`),
+              fetch(`/api/lines/${line.id}/usage`),
+            ]);
+            const lineResult = await lineResponse.json();
+            const usageResult = await usageResponse.json();
+            if (!active) return;
+            const saved = lineResult?.data ?? line;
+            setFormData((current) => ({
+              ...current,
+              date: String(saved.date ?? line.date ?? current.date).slice(0, 10),
+              phone_number: saved.telephone_no ?? saved.phone_number ?? line.telephone_no ?? "",
+              dp: saved.dp ?? "",
+              power_dp: String(saved.power_dp ?? ""),
+              power_inbox: String(saved.power_inbox ?? ""),
+              name: saved.name ?? "",
+              address: saved.address ?? "",
+              cable_start: String(saved.cable_start ?? 0),
+              cable_middle: String(saved.cable_middle ?? 0),
+              cable_end: String(saved.cable_end ?? 0),
+              wastage_input: String(saved.wastage ?? 0),
+              total_cable: String(saved.total_cable ?? 0),
+              f1: String(saved.f1 ?? 0),
+              g1: String(saved.g1 ?? 0),
+              drum_number: saved.drum_number ?? "",
+              selected_drum_id: usageResult?.data?.drum_id ?? "",
+              ...Object.fromEntries([
+                "retainers", "l_hook", "nut_bolt", "top_bolt", "c_hook", "fiber_rosette", "internal_wire", "s_rosette", "fac", "casing", "c_tie", "c_clip", "conduit", "tag_tie", "flexible", "rj45", "cat5", "pole_67", "pole", "concrete_nail", "roll_plug", "screw_nail", "u_clip", "socket", "bend", "rj11", "rj12", "ont_serial", "voice_test_no", "stb_serial",
+              ].map((key) => [key, String(saved[key] ?? current[key] ?? "")]))
+            }));
+          } catch (error) {
+            if (active) console.error("Failed to load line details for workspace", error);
+          } finally {
+            if (active) setLineDetailsLoading(false);
+          }
+        };
+        void loadLine();
+      } else {
+        setLineDetailsLoading(false);
+      }
     }
-  }, [open]);
+    return () => { active = false; };
+  }, [open, line, startInEditMode]);
 
   // Fetch DP suggestions when DP input changes
   useEffect(() => {
@@ -593,23 +654,26 @@ export function AddTelephoneLineModal({
 
     try {
       // Validate DP format
-      if (!validateDP(formData.dp)) {
+      if ((!line || formData.dp !== line.dp) && !validateDP(formData.dp)) {
         setLoading(false);
         return;
       }
 
-      // Check DP uniqueness
-      const isUnique = await checkDPUniqueness(formData.dp);
-      if (!isUnique) {
-        setLoading(false);
-        return;
+      // A saved line may keep its current DP; uniqueness is checked only for
+      // newly-created lines because the existing row owns its value already.
+      if (!line || formData.dp !== line.dp) {
+        const isUnique = await checkDPUniqueness(formData.dp);
+        if (!isUnique) {
+          setLoading(false);
+          return;
+        }
       }
 
       // Validate power values
       const powerDP = Number.parseFloat(formData.power_dp);
       const powerInbox = Number.parseFloat(formData.power_inbox);
 
-      if (powerDP >= 30 || powerInbox >= 30) {
+      if (!line && (powerDP >= 30 || powerInbox >= 30)) {
         addNotification({
           title: "Validation Error",
           message: "Power values must be less than 30",
@@ -690,10 +754,10 @@ export function AddTelephoneLineModal({
       };
 
       // Call server API to create line and handle drum usage and inventory in a transaction
-      const resp = await fetch(`/api/lines/create-with-usage`, {
-        method: "POST",
+      const resp = await fetch(line ? `/api/lines/${line.id}` : `/api/lines/create-with-usage`, {
+        method: line ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+        body: JSON.stringify(line ? insertData : {
           ...insertData,
           selected_drum_id: formData.selected_drum_id,
           total_cable: Number.parseFloat(formData.total_cable) || 0,
@@ -703,12 +767,27 @@ export function AddTelephoneLineModal({
         const err = await resp.json().catch(() => ({}));
         throw new Error(err?.error || "Failed to add telephone line details");
       }
-      const created = await resp.json();
-      const calculatedWastage = Number(created?.data?.wastage || 0);
+      const result = await resp.json();
+      const calculatedWastage = Number(result?.data?.wastage || 0);
+
+      if (line && formData.selected_drum_id) {
+        const usageResponse = await fetch(`/api/lines/${line.id}/update-with-usage`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            drum_id: formData.selected_drum_id,
+            cable_used: Number.parseFloat(formData.total_cable) || 0,
+          }),
+        });
+        if (!usageResponse.ok) {
+          const usageError = await usageResponse.json().catch(() => ({}));
+          throw new Error(usageError?.error || "Failed to update drum usage");
+        }
+      }
 
       addNotification({
         title: "Success",
-        message: `Telephone line details added successfully. ${
+        message: `${line ? "Telephone line details updated successfully." : "Telephone line details added successfully."} ${
           calculatedWastage > 0
             ? `Wastage: ${calculatedWastage.toFixed(2)}m`
             : ""
@@ -790,17 +869,81 @@ export function AddTelephoneLineModal({
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className='add-line-dialog !overflow-hidden flex max-h-[94dvh] max-w-7xl flex-col gap-0 p-0 sm:max-h-[90vh]'>
+        <DialogContent className='add-line-dialog !overflow-hidden flex h-[min(94dvh,900px)] w-[min(96vw,1100px)] max-w-none flex-col gap-0 rounded-xl p-0 sm:h-[min(90vh,900px)]'>
           <DialogHeader className='shrink-0 border-b px-4 py-4 pr-14 sm:px-6 sm:py-5'>
             <DialogTitle className='text-lg sm:text-xl'>
-              Add Telephone Line Details
+              {line ? (viewMode ? `Line ${line.telephone_no ?? formData.phone_number}` : `Edit line ${line.telephone_no ?? formData.phone_number}`) : "Add telephone line"}
             </DialogTitle>
             <DialogDescription className='text-sm'>
-              Enter the complete details for a new telephone line installation
-              including inventory usage and drum tracking.
+              {line ? (viewMode ? "Installation, customer, cable, team, and material details." : "Update this line and its cable and material details.") : "Enter installation details, cable readings, and materials used."}
             </DialogDescription>
+            {viewMode && role && ["admin", "moderator"].includes(role) && (
+              <div className='absolute right-12 top-4 sm:right-14 sm:top-5'>
+                <Button type='button' size='sm' onClick={() => setViewMode(false)}>
+                  <Edit2 className='mr-1.5 h-4 w-4' /> Edit
+                </Button>
+              </div>
+            )}
           </DialogHeader>
 
+          {lineDetailsLoading && line ? (
+            <div className='flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-muted-foreground'>
+              <Loader2 className='h-4 w-4 animate-spin' /> Loading line details…
+            </div>
+          ) : viewMode && line ? (
+            <div className='min-h-0 flex-1 overflow-y-auto p-4 sm:p-6'>
+              <Tabs value={viewTab} onValueChange={setViewTab} className='space-y-4'>
+                <TabsList className='grid h-9 w-full grid-cols-2 sm:w-[320px]'>
+                  <TabsTrigger value='overview'>Line details</TabsTrigger>
+                  <TabsTrigger value='materials'>Materials</TabsTrigger>
+                </TabsList>
+                <TabsContent value='overview' className='mt-0 space-y-4'>
+                  <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+                    {[
+                      ["Phone number", formData.phone_number], ["Installation date", formData.date], ["DP", formData.dp],
+                      ["Customer", formData.name], ["Address", formData.address],
+                      ["Power at DP", formData.power_dp || "—"],
+                      ["Power at inbox", formData.power_inbox || "—"],
+                      ["Cable start", `${formData.cable_start || "0"} m`], ["Cable middle", `${formData.cable_middle || "0"} m`],
+                      ["Cable end", `${formData.cable_end || "0"} m`], ["F1 length", `${formData.f1 || "0"} m`],
+                      ["G1 length", `${formData.g1 || "0"} m`], ["Total cable", `${formData.total_cable || "0"} m`], ["Wastage", `${formData.wastage_input || "0"} m`],
+                      ["Drum", formData.drum_number || "—"], ["ONT serial", formData.ont_serial || "—"],
+                      ["Voice test number", formData.voice_test_no || "—"], ["STB serial", formData.stb_serial || "—"],
+                      ["Sheet sync", line.sheet_sync_status ? (line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status) : "Not linked"],
+                    ].map(([label, value]) => (
+                      <div key={label} className={cn("min-w-0 rounded-lg border bg-muted/20 px-3 py-2.5", label === "Address" && "sm:col-span-2 lg:col-span-3")}>
+                        <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>{label}</div>
+                        <div className='mt-0.5 break-words text-sm font-medium'>{value || "—"}</div>
+                      </div>
+                    ))}
+                    <div className='rounded-lg border bg-muted/20 px-3 py-2.5'>
+                      <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>Status</div>
+                      <div className='mt-1 text-sm font-medium capitalize'>{String(line.status ?? "pending").replaceAll("_", " ")}</div>
+                    </div>
+                  </div>
+                  <section className='rounded-lg border p-3 sm:p-4'>
+                    <h3 className='mb-2 text-sm font-semibold'>Assigned team</h3>
+                    <div className='flex flex-wrap items-center justify-between gap-3'>
+                      {line.assignees?.length ? <div className='flex flex-wrap gap-2'>{line.assignees.map((person: any) => <span key={person.id} className='rounded-full bg-muted px-3 py-1 text-xs'>{person.full_name}</span>)}</div> : <p className='text-sm text-muted-foreground'>No team members assigned.</p>}
+                      {onManageTeam && <Button type='button' size='sm' variant='outline' onClick={() => onManageTeam(line.id)}><Users className='mr-1.5 h-4 w-4' />Manage team</Button>}
+                    </div>
+                  </section>
+                </TabsContent>
+                <TabsContent value='materials' className='mt-0'>
+                  <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
+                    {[
+                      ["C Hook", "c_hook"], ["L Hook", "l_hook"], ["Retainers", "retainers"], ["Nut & Bolt", "nut_bolt"], ["Top Bolt", "top_bolt"],
+                      ["U Clip", "u_clip"], ["Concrete Nail", "concrete_nail"], ["Roll Plug", "roll_plug"], ["Screw Nail", "screw_nail"], ["Socket", "socket"],
+                      ["Bend", "bend"], ["RJ11", "rj11"], ["RJ12", "rj12"], ["RJ45", "rj45"], ["Fiber Rosette", "fiber_rosette"],
+                      ["S Rosette", "s_rosette"], ["FAC", "fac"], ["Internal Wire", "internal_wire"], ["Casing", "casing"], ["Conduit", "conduit"],
+                      ["C Tie", "c_tie"], ["C Clip", "c_clip"], ["Tag Tie", "tag_tie"], ["Flexible", "flexible"], ["Cat 5", "cat5"], ["5.6 m Pole", "pole"], ["6.7 m Pole", "pole_67"],
+                    ].map(([label, key]) => <div key={key} className='flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm'><span className='text-muted-foreground'>{label}</span><strong className='tabular-nums'>{formData[key] || "0"}</strong></div>)}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
+          ) : (
+          <>
           <div className='shrink-0 border-b bg-muted/20 px-4 py-3 md:hidden'>
             <div className='mb-2 flex items-center justify-between text-sm'>
               <span className='font-medium'>{lineSteps[mobileStep]}</span>
@@ -829,7 +972,7 @@ export function AddTelephoneLineModal({
                     type='date'
                     value={formData.date}
                     onChange={(e) => handleInputChange("date", e.target.value)}
-                    required
+                    required={!line}
                   />
                 </div>
                 <div>
@@ -859,7 +1002,7 @@ export function AddTelephoneLineModal({
                   value={formData.dp}
                   onChange={(e) => handleInputChange("dp", e.target.value)}
                   placeholder='e.g., HR-PKJ-0536-021-05'
-                  required
+                  required={!line}
                 />
                 {dpValidationError && (
                   <div className='flex items-center gap-2 mt-2 text-red-600 text-sm'>
@@ -895,7 +1038,7 @@ export function AddTelephoneLineModal({
                         ? "border-red-500 text-red-600"
                         : ""
                     }
-                    required
+                    required={!line}
                   />
                   {isPowerInvalid(formData.power_dp) && (
                     <p className='text-red-600 text-xs mt-1'>
@@ -918,7 +1061,7 @@ export function AddTelephoneLineModal({
                         ? "border-red-500 text-red-600"
                         : ""
                     }
-                    required
+                    required={!line}
                   />
                   {isPowerInvalid(formData.power_inbox) && (
                     <p className='text-red-600 text-xs mt-1'>
@@ -941,7 +1084,7 @@ export function AddTelephoneLineModal({
                     id='name'
                     value={formData.name}
                     onChange={(e) => handleInputChange("name", e.target.value)}
-                    required
+                    required={!line}
                   />
                 </div>
                 <div>
@@ -952,7 +1095,7 @@ export function AddTelephoneLineModal({
                     onChange={(e) =>
                       handleInputChange("address", e.target.value)
                     }
-                    required
+                    required={!line}
                   />
                 </div>
               </div>
@@ -1057,7 +1200,7 @@ export function AddTelephoneLineModal({
                       handleInputChange("cable_start", e.target.value)
                     }
                     placeholder='e.g., 1500'
-                    required
+                    required={!line}
                   />
                 </div>
                 <div>
@@ -1071,7 +1214,7 @@ export function AddTelephoneLineModal({
                       handleInputChange("cable_middle", e.target.value)
                     }
                     placeholder='e.g., 1450'
-                    required
+                    required={!line}
                   />
                 </div>
                 <div>
@@ -1085,7 +1228,7 @@ export function AddTelephoneLineModal({
                       handleInputChange("cable_end", e.target.value)
                     }
                     placeholder='e.g., 1400'
-                    required
+                    required={!line}
                   />
                 </div>
               </div>
@@ -1635,10 +1778,10 @@ export function AddTelephoneLineModal({
               <Button
                 type='button'
                 variant='outline'
-                onClick={() => onOpenChange(false)}
-                className='hidden sm:inline-flex sm:w-auto'
+                onClick={() => line ? setViewMode(true) : onOpenChange(false)}
+                className='w-full sm:w-auto'
               >
-                Cancel
+                {line ? "Back to details" : "Cancel"}
               </Button>
               {mobileStep > 0 && (
                 <Button type='button' variant='outline' onClick={() => setMobileStep((step) => Math.max(0, step - 1))} className='w-full md:hidden'>
@@ -1650,7 +1793,10 @@ export function AddTelephoneLineModal({
                   const section = formRef.current?.querySelector<HTMLElement>(`[data-line-step="${mobileStep}"]`);
                   const invalid = Array.from(section?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[required]") ?? []).find((field) => !field.checkValidity());
                   if (invalid) { invalid.reportValidity(); return; }
-                  if (mobileStep === 0 && (dpValidationError || isPowerInvalid(formData.power_dp) || isPowerInvalid(formData.power_inbox))) return;
+                  if (
+                    mobileStep === 0 &&
+                    (dpValidationError || (!line && (isPowerInvalid(formData.power_dp) || isPowerInvalid(formData.power_inbox))))
+                  ) return;
                   setMobileStep((step) => Math.min(lineSteps.length - 1, step + 1));
                 }} className='w-full md:hidden'>
                   Continue
@@ -1658,13 +1804,15 @@ export function AddTelephoneLineModal({
               )}
               <Button
                 type='submit'
-                disabled={loading || !!dpValidationError}
+                disabled={loading || lineDetailsLoading || !!dpValidationError}
                 className={cn("w-full sm:w-auto", mobileStep < lineSteps.length - 1 && "hidden md:inline-flex")}
               >
-                {loading ? "Adding..." : "Add Telephone Line"}
+                {loading ? (line ? "Saving..." : "Adding...") : (line ? "Save changes" : "Add telephone line")}
               </Button>
             </DialogFooter>
           </form>
+          </>
+          )}
         </DialogContent>
       </Dialog>
 
