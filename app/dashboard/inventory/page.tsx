@@ -17,7 +17,6 @@ import { AddInventoryInvoiceModal } from "@/components/modals/add-inventory-invo
 import { AddWasteModal } from "@/components/modals/add-waste-modal";
 import { ManageInventoryItemsModal } from "@/components/modals/manage-inventory-items-modal";
 import { EditInventoryInvoiceModal } from "@/components/modals/edit-inventory-invoice-modal";
-import { EditInventoryItemModal } from "@/components/modals/edit-inventory-item-modal";
 import { EditDrumModal } from "@/components/modals/edit-drum-modal";
 import { AddDrumModal } from "@/components/modals/add-drum-modal";
 
@@ -155,8 +154,6 @@ export default function InventoryPage() {
   const [selectedInvoice, setSelectedInvoice] = useState<InventoryInvoice | null>(null);
   const [editDrumModalOpen, setEditDrumModalOpen] = useState(false);
   const [selectedDrum, setSelectedDrum] = useState<DrumTracking | null>(null);
-  const [editItemModalOpen, setEditItemModalOpen] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [deleteItemConfirmOpen, setDeleteItemConfirmOpen] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<InventoryItem | null>(null);
   
@@ -474,10 +471,7 @@ export default function InventoryPage() {
             loadingData={loadingData}
             error={sectionErrors.stock}
             role={role}
-            onEdit={(item) => {
-              setSelectedItem(item);
-              setEditItemModalOpen(true);
-            }}
+            onSaved={handleSuccess}
             onDelete={(item) => {
               setItemToDelete(item);
               setDeleteItemConfirmOpen(true);
@@ -609,13 +603,6 @@ export default function InventoryPage() {
         onClose={() => setAddDrumModalOpen(false)}
         onSuccess={handleSuccess}
       />
-      <EditInventoryItemModal
-        open={editItemModalOpen}
-        onOpenChange={setEditItemModalOpen}
-        item={selectedItem}
-        onSuccess={handleSuccess}
-      />
-
       <Dialog open={deleteItemConfirmOpen} onOpenChange={setDeleteItemConfirmOpen}>
         <DialogContent>
           <DialogHeader>

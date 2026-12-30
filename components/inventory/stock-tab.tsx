@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { AlertTriangle, BarChart3, Check, Package, Pencil, RefreshCw, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { AlertTriangle, BarChart3, Check, Package, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,13 +12,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { InventoryItem } from "@/app/dashboard/inventory/page";
+import { StockItemPopover } from "@/components/inventory/stock-item-popover";
 
 interface StockTabProps {
   inventoryItems: InventoryItem[];
   loadingData: boolean;
   error?: string;
   role: string | null;
-  onEdit: (item: InventoryItem) => void;
+  onSaved: () => void;
   onDelete?: (item: InventoryItem) => void;
   onAddReceipt?: () => void;
   onOpenMaterialBalance?: () => void;
@@ -97,7 +98,7 @@ export function StockTab({
   loadingData,
   error,
   role,
-  onEdit,
+  onSaved,
   onDelete,
   onAddReceipt,
   onOpenMaterialBalance,
@@ -288,14 +289,14 @@ export function StockTab({
                     <TableHead>Reorder level</TableHead>
                     <TableHead>Health</TableHead>
                     <TableHead>Updated</TableHead>
-                    {canEditItems && <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredItems.map((item) => {
                     const status = getStockStatusKey(item);
                     return (
-                      <TableRow key={item.id} className="group hover:bg-muted/25">
+                      <StockItemPopover key={item.id} item={item} canManage={canEditItems} onSaved={onSaved} onDelete={onDelete} status={<StockStatusBadge status={status} negative={item.current_stock < 0} />} renderAnchor={(open, isOpen) => (
+                      <TableRow tabIndex={0} role="button" aria-label={`View ${item.name} stock details`} aria-haspopup="dialog" aria-expanded={isOpen} onClick={open} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); open(); } }} className="group cursor-pointer hover:bg-muted/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary">
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="relative rounded-lg bg-muted/60 p-2 text-muted-foreground">
@@ -322,8 +323,8 @@ export function StockTab({
                           </div>
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">{item.last_updated ? new Date(item.last_updated).toLocaleDateString() : "Not recorded"}</TableCell>
-                        {canEditItems && <TableCell className="text-right"><div className="flex justify-end gap-1"><Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => onEdit(item)} aria-label={`Edit ${item.name}`}><Pencil className="h-4 w-4" /></Button>{onDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => onDelete(item)} aria-label={`Remove ${item.name}`}><Trash2 className="h-4 w-4" /></Button>}</div></TableCell>}
                       </TableRow>
+                      )} />
                     );
                   })}
                 </TableBody>
@@ -333,7 +334,8 @@ export function StockTab({
               {filteredItems.map((item) => {
                 const status = getStockStatusKey(item);
                 return (
-                  <div key={item.id} className="relative overflow-hidden rounded-2xl border bg-card/70 p-4 pl-5 shadow-xs">
+                  <StockItemPopover key={item.id} item={item} canManage={canEditItems} onSaved={onSaved} onDelete={onDelete} status={<StockStatusBadge status={status} negative={item.current_stock < 0} />} renderAnchor={(open, isOpen) => (
+                  <button type="button" onClick={open} aria-label={`View ${item.name} stock details`} aria-haspopup="dialog" aria-expanded={isOpen} className="relative w-full overflow-hidden rounded-2xl border bg-card/70 p-4 pl-5 text-left shadow-xs transition-colors hover:bg-muted/30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary">
                     <span className={`absolute inset-y-0 left-0 w-1 ${getStatusAccent(status)}`} aria-hidden="true" />
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
@@ -351,9 +353,9 @@ export function StockTab({
                     </div>
                     <div className="mt-3 flex items-center justify-between border-t pt-3 text-xs text-muted-foreground">
                       <span>Updated {item.last_updated ? new Date(item.last_updated).toLocaleDateString() : "not recorded"}</span>
-                      {canEditItems && <div className="flex gap-1.5"><Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => onEdit(item)}><Pencil className="h-3.5 w-3.5" />Edit</Button>{onDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => onDelete(item)} aria-label={`Remove ${item.name}`}><Trash2 className="h-4 w-4" /></Button>}</div>}
                     </div>
-                  </div>
+                  </button>
+                  )} />
                 );
               })}
             </div>
