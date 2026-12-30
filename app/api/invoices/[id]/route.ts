@@ -34,8 +34,8 @@ function present(invoice: NonNullable<Awaited<ReturnType<typeof prisma.generated
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const access = await requireManager();
-    if (access.response) return access.response;
+    const session = await auth();
+    if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     const { id } = await context.params;
     const invoice = await prisma.generatedInvoice.findUnique({ where: { id } });
     if (!invoice || !invoice.month || !invoice.year || !["A", "B"].includes(String(invoice.invoiceType))) return NextResponse.json({ error: "Invoice not found." }, { status: 404 });

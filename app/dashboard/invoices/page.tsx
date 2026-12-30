@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, FilePlus2, FileText, RefreshCw, Search, Settings, Pencil } from "lucide-react";
+import { FilePlus2, FileText, Pencil, RefreshCw, Search, Settings } from "lucide-react";
 import { AuthWrapper } from "@/components/auth/auth-wrapper";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,10 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CompanySettingsModal } from "@/components/modals/company-settings-modal";
-import { InvoicePdfPreviewDialog, type InvoiceRecordForPdf } from "@/components/invoice/invoice-pdf-preview-dialog";
+import type { InvoiceRecordForPdf } from "@/components/invoice/invoice-pdf-preview-dialog";
 import { PricingSchedulePanel } from "@/components/settings/pricing-schedule-panel";
 import { InvoiceRatioSettings } from "@/components/settings/invoice-ratio-settings";
-import { ActionButton } from "@/components/ui/action-button";
 import { TableSkeleton } from "@/components/skeletons/table-skeleton";
 import { useAuth } from "@/contexts/auth-context";
 import { useNotification } from "@/contexts/notification-context";
@@ -43,7 +42,6 @@ export default function InvoicesPage() {
   const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("invoices");
-  const [selectedInvoice, setSelectedInvoice] = useState<InvoiceRecord | null>(null);
 
   const fetchInvoices = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -71,6 +69,7 @@ export default function InvoicesPage() {
   useEffect(() => { if (user) void fetchInvoices(); }, [user, fetchInvoices]);
 
   const years = Array.from(new Set([...Array.from({ length: 6 }, (_, index) => new Date().getFullYear() - index), ...invoices.map(invoice => invoice.year).filter(Boolean)])).sort((a, b) => b - a);
+  const openInvoice = (invoice: InvoiceRecord) => router.push(`/dashboard/invoices/${invoice.id}`);
   useDashboardHeaderMetrics("invoices", [
     { label: "Invoices", value: loading ? "—" : pagination.total, icon: "rows" },
     { label: "Showing", value: loading ? "—" : invoices.length, icon: "activity" },
@@ -117,14 +116,14 @@ export default function InvoicesPage() {
                   <Table className="w-full table-fixed">
                     <TableHeader><TableRow className="bg-muted/50"><TableHead className="w-[25%]">Invoice number</TableHead><TableHead className="w-[10%]">Type</TableHead><TableHead className="w-[17%]">Job month</TableHead><TableHead className="w-[14%]">Invoice date</TableHead><TableHead className="w-[10%] text-right">Lines</TableHead><TableHead className="w-[14%] text-right">Invoice amount</TableHead><TableHead className="w-[10%] text-right">Actions</TableHead></TableRow></TableHeader>
                     <TableBody>{invoices.map(invoice => (
-                      <TableRow key={invoice.id} className="hover:bg-muted/30 [&>td]:align-middle">
+                      <TableRow key={invoice.id} className="cursor-pointer hover:bg-muted/30 [&>td]:align-middle" tabIndex={0} aria-label={`View invoice ${invoice.invoice_number}`} onClick={() => openInvoice(invoice)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openInvoice(invoice); } }}>
                         <TableCell className="font-mono text-xs sm:text-sm">{invoice.month && invoice.year ? formatMonthlyInvoiceDisplayNumber(invoice.year, invoice.month) : invoice.invoice_number}</TableCell>
                         <TableCell><Badge variant={invoice.invoice_type === "A" ? "default" : "secondary"}>Invoice {invoice.invoice_type}</Badge></TableCell>
                         <TableCell>{invoice.job_month}</TableCell>
                         <TableCell>{invoice.invoice_date ? new Date(`${invoice.invoice_date}T00:00:00`).toLocaleDateString() : "—"}</TableCell>
                         <TableCell className="text-right tabular-nums">{invoice.line_count}</TableCell>
                         <TableCell className="text-right font-medium tabular-nums">LKR {Number(invoice.total_amount || 0).toLocaleString("en-LK", { minimumFractionDigits: 2 })}</TableCell>
-                        <TableCell className="text-right"><div className="flex min-h-10 items-center justify-end gap-1"><ActionButton style="compact" icon={<Eye className="h-4 w-4" />} label={`Preview invoice ${invoice.invoice_number}`} onClick={() => setSelectedInvoice(invoice)} />{canManage && <ActionButton style="text" icon={<Pencil className="h-4 w-4" />} label="Edit" onClick={() => router.push(`/dashboard/invoices/${invoice.id}/edit`)} />}</div></TableCell>
+                        <TableCell className="text-right"><div className="flex items-center justify-end">{canManage && <Button size="sm" variant="outline" onClick={event => { event.stopPropagation(); router.push(`/dashboard/invoices/${invoice.id}/edit`); }}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>}</div></TableCell>
                       </TableRow>
                     ))}</TableBody>
                   </Table>
@@ -141,7 +140,7 @@ export default function InvoicesPage() {
                     const invoiceDate = invoice.invoice_date
                       ? new Date(`${invoice.invoice_date}T00:00:00`).toLocaleDateString()
                       : "—";
-                    return <article key={invoice.id} className="min-w-0 rounded-xl border bg-card p-3 shadow-sm">
+                    return <article key={invoice.id} role="link" tabIndex={0} aria-label={`View invoice ${invoice.invoice_number}`} onClick={() => openInvoice(invoice)} onKeyDown={event => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openInvoice(invoice); } }} className="min-w-0 cursor-pointer rounded-xl border bg-card p-3 shadow-sm transition-colors hover:border-primary/30">
                       <div className="flex min-w-0 items-start justify-between gap-3">
                         <div className="min-w-0">
                           <p className="font-mono text-xs font-medium leading-relaxed [overflow-wrap:anywhere]">{displayNumber}</p>
@@ -154,9 +153,8 @@ export default function InvoicesPage() {
                         <div className="text-right"><p className="text-muted-foreground">Lines</p><p className="mt-0.5 font-medium tabular-nums">{invoice.line_count}</p></div>
                         <div className="col-span-2"><p className="text-muted-foreground">Invoice amount</p><p className="mt-0.5 break-words font-semibold tabular-nums">LKR {Number(invoice.total_amount || 0).toLocaleString("en-LK", { minimumFractionDigits: 2 })}</p></div>
                       </div>
-                      <div className="mt-3 flex justify-end gap-2 border-t pt-3">
-                        <Button size="sm" variant="outline" onClick={() => setSelectedInvoice(invoice)}><Eye className="mr-2 h-4 w-4" />Preview</Button>
-                        {canManage && <Button size="sm" variant="outline" onClick={() => router.push(`/dashboard/invoices/${invoice.id}/edit`)}><Pencil className="mr-2 h-4 w-4" />Edit</Button>}
+                      <div className="mt-3 flex justify-end border-t pt-3">
+                        {canManage && <Button size="sm" variant="outline" onClick={event => { event.stopPropagation(); router.push(`/dashboard/invoices/${invoice.id}/edit`); }}><Pencil className="mr-1.5 h-3.5 w-3.5" />Edit</Button>}
                       </div>
                     </article>;
                   })}
@@ -180,7 +178,6 @@ export default function InvoicesPage() {
         </TabsContent>}
       </Tabs>
       <CompanySettingsModal open={settingsOpen} onOpenChange={setSettingsOpen} onSuccess={() => void fetchInvoices(true)} />
-      <InvoicePdfPreviewDialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null); }} invoice={selectedInvoice} />
     </div>
   );
 }
