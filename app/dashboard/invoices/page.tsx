@@ -83,7 +83,7 @@ export default function InvoicesPage() {
       <header data-page-toolbar className="flex flex-col gap-4 border-b pb-5 md:flex-row md:items-end md:justify-between">
         <DashboardPageMetrics />
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" asChild><Link href="/dashboard/invoices/analytics"><FileText className="mr-2 h-4 w-4" />Analytics</Link></Button>
+          <Button variant="outline" asChild><Link href="/dashboard/invoices/analytics"><FileText className="mr-2 h-4 w-4" />Analytics</Link></Button>
           {canEditSettings && <Button variant="outline" onClick={() => setActiveTab("settings")}><Settings className="mr-2 h-4 w-4" />Invoice settings</Button>}
           {canManage && <Button onClick={() => router.push("/dashboard/invoices/create")}><FilePlus2 className="mr-2 h-4 w-4" />Create invoices</Button>}
         </div>

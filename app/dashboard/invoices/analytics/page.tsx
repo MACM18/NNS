@@ -80,7 +80,7 @@ export default function InvoiceAnalyticsPage() {
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={() => void loadAnalytics(true)} disabled={refreshing}><RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />Refresh</Button>
-          <Button variant="outline" size="sm" asChild><Link href="/dashboard/invoices"><FileText className="mr-2 h-4 w-4" />View invoices</Link></Button>
+          <Button variant="outline" asChild><Link href="/dashboard/invoices"><FileText className="mr-2 h-4 w-4" />View invoices</Link></Button>
         </div>
       </header>
 

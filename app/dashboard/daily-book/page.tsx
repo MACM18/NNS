@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History, Loader2, Plus, Save, UserRound, Users } from "lucide-react";
+import { BookOpen, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock3, History, Loader2, Phone, Plus, Save, UserRound, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -313,6 +313,50 @@ export default function DailyBookPage() {
   const g1 = Math.abs(reading("cableMiddle") - reading("cableEnd"));
   const totalCable = f1 + g1;
   const completedEntries = entries.filter((entry) => entry.status === "completed").length;
+  const renderEntryCard = (entry: Entry) => {
+    const selected = entry.id === selectedId;
+    const syncLabel = entry.sheetSyncStatus === "review"
+      ? "Needs review"
+      : entry.sheetSyncStatus === "pending"
+        ? "Pending sync"
+        : entry.sheetSyncStatus
+          ? "Synced"
+          : "Not synced";
+    const syncTone = entry.sheetSyncStatus === "review"
+      ? "text-amber-700 dark:text-amber-300"
+      : entry.sheetSyncStatus === "pending"
+        ? "text-sky-700 dark:text-sky-300"
+        : entry.sheetSyncStatus
+          ? "text-emerald-700 dark:text-emerald-300"
+          : "text-muted-foreground";
+
+    return <button
+      key={entry.id}
+      onClick={() => void selectEntry(entry)}
+      aria-current={selected ? "true" : undefined}
+      className={`group w-full min-w-0 rounded-xl border bg-card px-3.5 py-3 text-left shadow-sm transition-colors ${selected ? "border-primary/50 ring-1 ring-primary/20" : "border-border hover:border-primary/30 hover:bg-muted/20"}`}
+    >
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${selected ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"}`}><Phone className="h-3.5 w-3.5" /></span>
+          <span className="truncate font-semibold tabular-nums">{entry.telephoneNo}</span>
+        </div>
+        <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${entry.status === "completed" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>
+          {entry.status === "completed" ? "Complete" : "In progress"}
+        </span>
+      </div>
+      <div className="mt-2 min-w-0 border-t pt-2">
+        <p className="truncate text-sm font-medium">{entry.name || entry.dp || "Customer details pending"}</p>
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2">
+          <span className={`flex min-w-0 items-center gap-1.5 truncate text-[11px] ${syncTone}`}>
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${entry.sheetSyncStatus === "review" ? "bg-amber-500" : entry.sheetSyncStatus === "pending" ? "bg-sky-500" : entry.sheetSyncStatus ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />
+            Sheet · {syncLabel}
+          </span>
+          {entry.workAssignments.length > 0 && <span className="flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground"><Users className="h-3 w-3" />{entry.workAssignments.map((assignment) => initials(assignment.workerName)).join(" · ")}</span>}
+        </div>
+      </div>
+    </button>;
+  };
   useDashboardHeaderMetrics("daily-book", [
     { label: "Entries", value: loading ? "—" : entries.length, icon: "rows" },
     { label: "Done", value: loading ? "—" : completedEntries, icon: "check" },
@@ -381,13 +425,13 @@ export default function DailyBookPage() {
         </CardContent></Card>
         <div className="flex items-center justify-between px-1"><div><h2 className="font-semibold">{displayDate(date)}</h2><p className="text-xs text-muted-foreground">{entries.length} {entries.length === 1 ? "entry" : "entries"}</p></div><span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">{entries.filter((entry) => entry.status === "completed").length} completed</span></div>
         <div className="space-y-2">
-          {loading ? <div className="flex items-center justify-center rounded-2xl border py-10 text-muted-foreground"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Loading entries</div> : entries.length === 0 ? <div className="rounded-2xl border border-dashed px-4 py-10 text-center"><CalendarDays className="mx-auto mb-3 h-7 w-7 text-muted-foreground/60" /><p className="font-medium">No entries for this day</p><p className="mt-1 text-sm text-muted-foreground">Start with a phone number above.</p></div> : entries.map((entry) => <button key={entry.id} onClick={() => void selectEntry(entry)} className={`w-full min-w-0 rounded-2xl border p-3.5 text-left transition-colors ${entry.id === selectedId ? "border-primary/50 bg-primary/[0.06] shadow-sm" : "bg-card hover:bg-muted/50"}`}>
-            <div className="flex min-w-0 items-start justify-between gap-2"><div className="min-w-0"><p className="truncate font-semibold tabular-nums">{entry.telephoneNo}</p><p className="mt-0.5 truncate text-sm text-muted-foreground">{entry.name || entry.dp || "Details not added yet"}</p></div><span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-medium ${entry.status === "completed" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : "bg-amber-500/10 text-amber-700 dark:text-amber-300"}`}>{entry.status === "completed" ? "Complete" : "In progress"}</span></div>
-            {entry.sheetSyncStatus && <p className="mt-1 text-[11px] text-muted-foreground">Sheet: {entry.sheetSyncStatus === "review" ? "Needs review" : entry.sheetSyncStatus === "pending" ? "Pending" : "Synced"}</p>}
-            {entry.workAssignments.length > 0 && <div className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><Users className="h-3.5 w-3.5" />{entry.workAssignments.map((assignment) => initials(assignment.workerName)).join(" · ")}</div>}
-          </button>)}
+          {loading
+            ? <div className="flex items-center justify-center rounded-2xl border py-10 text-muted-foreground"><Loader2 className="mr-2 h-4 w-4 animate-spin" />Loading entries</div>
+            : entries.length === 0
+              ? <div className="rounded-2xl border border-dashed px-4 py-10 text-center"><CalendarDays className="mx-auto mb-3 h-7 w-7 text-muted-foreground/60" /><p className="font-medium">No entries for this day</p><p className="mt-1 text-sm text-muted-foreground">Start with a phone number above.</p></div>
+              : entries.map(renderEntryCard)}
         </div>
-        {recentEntries.some((entry) => entry.date !== date) && <div className="space-y-3 border-t pt-4"><div className="px-1"><h3 className="text-sm font-semibold">Recent days</h3><p className="text-xs text-muted-foreground">Entries from the previous six days</p></div>{Object.entries(recentEntries.filter((entry) => entry.date !== date).reduce<Record<string, Entry[]>>((groups, entry) => { (groups[entry.date] ||= []).push(entry); return groups; }, {})).sort(([a], [b]) => b.localeCompare(a)).map(([groupDate, groupEntries]) => <div key={groupDate} className="space-y-1.5"><div className="flex items-center justify-between px-1"><h4 className="text-xs font-semibold text-muted-foreground">{displayDate(groupDate)}</h4><span className="text-[11px] text-muted-foreground">{groupEntries.length}</span></div>{groupEntries.map((entry) => <button key={entry.id} onClick={() => void selectEntry(entry)} className={`flex w-full min-w-0 items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm ${entry.id === selectedId ? "border-primary/50 bg-primary/[0.06]" : "bg-card hover:bg-muted/50"}`}><span className="min-w-0 truncate font-medium tabular-nums">{entry.telephoneNo}<span className="ml-2 font-normal text-muted-foreground">{entry.name || entry.dp || "Details pending"}</span></span><span className="shrink-0 text-[10px] text-muted-foreground">{entry.status === "completed" ? "Done" : "Open"}</span></button>)}</div>)}</div>}
+        {recentEntries.some((entry) => entry.date !== date) && <div className="space-y-3 border-t pt-4"><div className="px-1"><h3 className="text-sm font-semibold">Recent days</h3><p className="text-xs text-muted-foreground">Entries from the previous six days</p></div>{Object.entries(recentEntries.filter((entry) => entry.date !== date).reduce<Record<string, Entry[]>>((groups, entry) => { (groups[entry.date] ||= []).push(entry); return groups; }, {})).sort(([a], [b]) => b.localeCompare(a)).map(([groupDate, groupEntries]) => <div key={groupDate} className="space-y-2"><div className="flex items-center justify-between px-1"><h4 className="text-xs font-semibold text-muted-foreground">{displayDate(groupDate)}</h4><span className="text-[11px] text-muted-foreground">{groupEntries.length}</span></div>{groupEntries.map(renderEntryCard)}</div>)}</div>}
       </section>
       <section className="hidden min-w-0 xl:block">
         <Card className="min-w-0 overflow-hidden rounded-2xl shadow-sm">

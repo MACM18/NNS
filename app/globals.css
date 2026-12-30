@@ -817,9 +817,9 @@
   [data-responsive-dialog], [data-responsive-sheet] { animation: none; transition: none; }
 }
 
-/* Lines owns its row spacing; the compact dashboard defaults must not collapse it. */
+/* Keep Lines rows compact inside the dashboard's shared table styles. */
 .dashboard-viewport [data-lines-table] tbody td {
-  padding-block: 0.75rem;
+  padding-block: 0.125rem;
 }
 
 /* One document layout for viewing, editing and creating a line. */
