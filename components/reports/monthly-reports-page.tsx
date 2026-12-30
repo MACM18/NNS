@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { format } from "date-fns";
-import { Download, FileText, Link2, Loader2, Mail, RefreshCw, ShieldOff, Trash2, Upload } from "lucide-react";
+import { Download, FileText, Link2, Loader2, Mail, MoreHorizontal, RefreshCw, ShieldOff, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/auth-context";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MonthYearPicker } from "@/components/ui/month-year-picker";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { GenerateMonthlyInvoicesModal } from "@/components/modals/generate-monthly-invoices-modal";
 import { DashboardPageMetrics, useDashboardHeaderMetrics } from "@/contexts/dashboard-header-context";
 
@@ -282,46 +283,80 @@ export function MonthlyReportsPage() {
       {redesignProgress.failures.length > 0 && <ul className="max-h-32 list-disc space-y-1 overflow-auto pl-5 text-xs text-destructive">{redesignProgress.failures.map(failure => <li key={failure}>{failure}</li>)}</ul>}
     </CardContent></Card>}
 
-    <Card><CardHeader className="pb-3"><CardTitle className="text-base">Report archive</CardTitle><CardDescription>Each version has its own sharing controls. Publishing a new version leaves earlier links on their original PDFs.</CardDescription></CardHeader><CardContent className="space-y-4">
-      {loading ? <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading report archive…</div> : reports.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No monthly report sets have been prepared yet.</p> : reports.map(report => {
-        const current = report.versions.find(version => version.id === report.currentVersionId);
-        const drafts = report.versions.filter(version => version.status === "draft").length;
-        const shared = report.versions.filter(version => version.shareActive).length;
-        return <section key={report.id} className="overflow-hidden rounded-lg border">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-muted/30 p-4">
-            <div><h2 className="font-semibold">{monthLabel(report)}</h2><p className="text-xs text-muted-foreground">{current ? `Published v${current.version}` : "No current published version"}{drafts ? ` · ${drafts} draft${drafts === 1 ? "" : "s"}` : ""} · {shared ? `${shared} shared version${shared === 1 ? "" : "s"}` : "Private"}</p></div>
-          </div>
-          {report.versions.map(version => {
-            const isCurrent = version.id === report.currentVersionId;
-            const canDelete = !isCurrent && !version.shareActive;
-            const deleteReason = isCurrent ? "Unpublish this version before deleting it." : version.shareActive ? "Stop sharing this version before deleting it." : undefined;
-            return <div key={version.id} className="border-b p-4 last:border-0">
-              <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="text-sm font-semibold">Version {version.version} <span className="font-normal text-muted-foreground">· {isCurrent ? "Current" : version.status === "draft" ? "Draft for review" : "Archived"}</span></div>
-                  <p className="mt-1 text-xs text-muted-foreground">{format(new Date(version.createdAt), "PPp")} · {version.shareActive ? "Shared" : version.shareRevokedAt ? "Sharing stopped" : "Private"}</p>
+    <Card>
+      <CardHeader className="space-y-1 pb-3">
+        <CardTitle className="text-base">Report archive</CardTitle>
+        <CardDescription>Reports are grouped by service month. Each version keeps its own PDFs and sharing controls.</CardDescription>
+      </CardHeader>
+      <CardContent className="pt-0">
+        {loading ? <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Loading report archive…</div> : reports.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No monthly report sets have been prepared yet.</p> : <div className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2 2xl:grid-cols-3">
+          {reports.map(report => {
+            const current = report.versions.find(version => version.id === report.currentVersionId);
+            const drafts = report.versions.filter(version => version.status === "draft").length;
+            const shared = report.versions.filter(version => version.shareActive).length;
+            return <section key={report.id} className="min-w-0 rounded-lg border bg-card">
+              <header className="flex items-start justify-between gap-3 border-b bg-muted/25 px-3 py-2.5">
+                <div className="min-w-0">
+                  <h2 className="truncate text-sm font-semibold">{monthLabel(report)}</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {current ? `Published v${current.version}` : "No published version"}
+                    {drafts ? ` · ${drafts} draft${drafts === 1 ? "" : "s"}` : ""}
+                    {shared ? ` · ${shared} shared` : " · Private"}
+                  </p>
                 </div>
-                {manager && <div className="flex flex-wrap gap-2">
-                  {!isCurrent && <Button size="sm" variant="outline" onClick={() => void publish(report, version)} disabled={Boolean(busy)}>{busy === `publish-${version.id}` ? "Publishing…" : version.status === "draft" ? "Publish reviewed version" : "Make current"}</Button>}
-                  {isCurrent && <Button size="sm" variant="outline" onClick={() => setConfirmation({ kind: "unpublish", report, version })} disabled={Boolean(busy)}><Upload className="mr-1.5 h-4 w-4 rotate-180" />{busy === `unpublish-${version.id}` ? "Unpublishing…" : "Unpublish"}</Button>}
-                  {version.status !== "draft" && <>
-                    <Button size="sm" variant={version.shareActive ? "outline" : "default"} onClick={() => void share(report, version)} disabled={Boolean(busy)}><Link2 className="mr-1.5 h-4 w-4" />{busy === `share-${version.id}` ? "Working…" : version.shareActive ? "Copy link" : "Share version"}</Button>
-                    {version.shareActive && <>
-                      <Button size="sm" variant="outline" onClick={() => { setEmailRecipients(""); setEmailTarget({ reportId: report.id, versionId: version.id }); }} disabled={Boolean(busy) || emailBusy}><Mail className="mr-1.5 h-4 w-4" />Email link</Button>
-                      <Button size="sm" variant="destructive" onClick={() => setConfirmation({ kind: "revoke", report, version })} disabled={Boolean(busy)}><ShieldOff className="mr-1.5 h-4 w-4" />{busy === `revoke-${version.id}` ? "Stopping…" : "Stop sharing"}</Button>
-                    </>}
-                  </>}
-                  <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" title={deleteReason} onClick={() => setConfirmation({ kind: "delete", report, version })} disabled={Boolean(busy) || !canDelete}><Trash2 className="mr-1.5 h-4 w-4" />{busy === `delete-${version.id}` ? "Deleting…" : "Delete version"}</Button>
-                </div>}
+                <span className="shrink-0 rounded-full border bg-background px-2 py-0.5 text-[11px] text-muted-foreground">{report.versions.length} version{report.versions.length === 1 ? "" : "s"}</span>
+              </header>
+
+              <div className="space-y-2 p-2.5">
+                {report.versions.map(version => {
+                  const isCurrent = version.id === report.currentVersionId;
+                  const canDelete = !isCurrent && !version.shareActive;
+                  const deleteReason = isCurrent ? "Unpublish this version before deleting it." : version.shareActive ? "Stop sharing this version before deleting it." : undefined;
+                  const statusLabel = isCurrent ? "Published" : version.status === "draft" ? "Draft" : "Archived";
+                  return <article key={version.id} className="min-w-0 rounded-md border bg-background p-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="text-sm font-semibold">Version {version.version}</h3>
+                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isCurrent ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : version.status === "draft" ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-muted text-muted-foreground"}`}>{statusLabel}</span>
+                          {version.shareActive && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Shared</span>}
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">{format(new Date(version.createdAt), "PPp")} · {version.shareActive ? "Link active" : version.shareRevokedAt ? "Sharing stopped" : "Private"}</p>
+                      </div>
+                      {manager && <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" aria-label={`Actions for ${monthLabel(report)} version ${version.version}`} disabled={Boolean(busy)}><MoreHorizontal className="h-4 w-4" /></Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-52">
+                          <DropdownMenuLabel className="text-xs">Version actions</DropdownMenuLabel>
+                          {!isCurrent && <DropdownMenuItem disabled={Boolean(busy)} onSelect={() => void publish(report, version)}><Upload className="h-4 w-4" />{busy === `publish-${version.id}` ? "Publishing…" : version.status === "draft" ? "Publish reviewed version" : "Make current"}</DropdownMenuItem>}
+                          {isCurrent && <DropdownMenuItem disabled={Boolean(busy)} onSelect={() => setConfirmation({ kind: "unpublish", report, version })}><Upload className="h-4 w-4 rotate-180" />{busy === `unpublish-${version.id}` ? "Unpublishing…" : "Unpublish"}</DropdownMenuItem>}
+                          {version.status !== "draft" && <>
+                            <DropdownMenuItem disabled={Boolean(busy)} onSelect={() => void share(report, version)}><Link2 className="h-4 w-4" />{busy === `share-${version.id}` ? "Working…" : version.shareActive ? "Copy link" : "Share version"}</DropdownMenuItem>
+                            {version.shareActive && <>
+                              <DropdownMenuItem disabled={Boolean(busy) || emailBusy} onSelect={() => { setEmailRecipients(""); setEmailTarget({ reportId: report.id, versionId: version.id }); }}><Mail className="h-4 w-4" />Email link</DropdownMenuItem>
+                              <DropdownMenuItem disabled={Boolean(busy)} onSelect={() => setConfirmation({ kind: "revoke", report, version })}><ShieldOff className="h-4 w-4" />{busy === `revoke-${version.id}` ? "Stopping…" : "Stop sharing"}</DropdownMenuItem>
+                            </>}
+                          </>}
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive focus:text-destructive" disabled={Boolean(busy) || !canDelete} title={deleteReason} onSelect={() => setConfirmation({ kind: "delete", report, version })}><Trash2 className="h-4 w-4" />{busy === `delete-${version.id}` ? "Deleting…" : "Delete version"}</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>}
+                    </div>
+
+                    {version.shareActive && shareUrls[version.id] && <input aria-label={`${monthLabel(report)} version ${version.version} share link`} readOnly value={shareUrls[version.id]} onFocus={event => event.currentTarget.select()} className="mt-2 w-full min-w-0 rounded border bg-muted/20 px-2 py-1.5 text-xs" />}
+                    {version.documents.length ? <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {version.documents.map(doc => <a key={doc.id} href={`/api/monthly-reports/documents/${doc.id}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded border px-2 py-1.5 text-xs transition-colors hover:bg-muted" title={doc.title}><FileText className="h-3.5 w-3.5 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate">{doc.title}</span><Download className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></a>)}
+                    </div> : <p className="mt-2 rounded border border-dashed px-2 py-2 text-xs text-muted-foreground">No PDFs saved for this version.</p>}
+                    {manager && deleteReason && <p className="mt-2 text-[10px] text-muted-foreground">{deleteReason}</p>}
+                  </article>;
+                })}
               </div>
-              {manager && deleteReason && <p className="mb-3 text-xs text-muted-foreground">{deleteReason}</p>}
-              {version.shareActive && shareUrls[version.id] && <input aria-label={`${monthLabel(report)} version ${version.version} share link`} readOnly value={shareUrls[version.id]} onFocus={event => event.currentTarget.select()} className="mb-3 w-full rounded border bg-background px-3 py-2 text-sm" />}
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{version.documents.map(doc => <a key={doc.id} href={`/api/monthly-reports/documents/${doc.id}`} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-2 rounded-md border p-3 text-sm hover:bg-muted"><FileText className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 flex-1 truncate">{doc.title}</span><Download className="h-4 w-4 shrink-0 text-muted-foreground" /></a>)}</div>
-            </div>;
+            </section>;
           })}
-        </section>;
-      })}
-    </CardContent></Card>
+        </div>}
+      </CardContent>
+    </Card>
 
     <AlertDialog open={confirmation !== null} onOpenChange={open => { if (!open) setConfirmation(null); }}>
       <AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{confirmTitle}</AlertDialogTitle><AlertDialogDescription>{confirmDescription}</AlertDialogDescription></AlertDialogHeader>
