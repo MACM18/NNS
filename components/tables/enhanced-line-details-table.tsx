@@ -598,7 +598,7 @@ export function LineDetailsTable({
                     <TableCell>{line.name}</TableCell>
                   )}
                   {visibleColumns.has("dp") && (
-                    <TableCell onClick={(event) => event.stopPropagation()}>
+                    <TableCell>
                       <Badge variant='outline' className='font-mono text-xs'>
                         {line.dp}
                       </Badge>

@@ -866,6 +866,50 @@ export function AddTelephoneLineModal({
     return !isNaN(num) && num >= 30;
   };
 
+  const lineOverview = (
+    <div className='space-y-4'>
+      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+        {[
+          ["Phone number", formData.phone_number], ["Installation date", formData.date], ["DP", formData.dp],
+          ["Customer", formData.name], ["Address", formData.address],
+          ["Power at DP", formData.power_dp || "—"],
+          ["Power at inbox", formData.power_inbox || "—"],
+          ["Cable start", `${formData.cable_start || "0"} m`], ["Cable middle", `${formData.cable_middle || "0"} m`],
+          ["Cable end", `${formData.cable_end || "0"} m`], ["F1 length", `${formData.f1 || "0"} m`],
+          ["G1 length", `${formData.g1 || "0"} m`], ["Total cable", `${formData.total_cable || "0"} m`], ["Wastage", `${formData.wastage_input || "0"} m`],
+          ["Drum", formData.drum_number || "—"], ["ONT serial", formData.ont_serial || "—"],
+          ["Voice test number", formData.voice_test_no || "—"], ["STB serial", formData.stb_serial || "—"],
+          ["Sheet sync", line?.sheet_sync_status ? (line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status) : "Not linked"],
+          ["Status", String(line?.status ?? "pending").replaceAll("_", " ")],
+        ].map(([label, value]) => (
+          <div key={String(label)} className={cn("min-w-0 rounded-lg border bg-muted/20 px-3 py-2.5", label === "Address" && "sm:col-span-2 lg:col-span-3")}>
+            <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>{label}</div>
+            <div className='mt-0.5 break-words text-sm font-medium'>{value || "—"}</div>
+          </div>
+        ))}
+      </div>
+      <section className='rounded-lg border p-3 sm:p-4'>
+        <h3 className='mb-2 text-sm font-semibold'>Assigned team</h3>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          {line?.assignees?.length ? <div className='flex flex-wrap gap-2'>{line.assignees.map((person: any) => <span key={person.id} className='rounded-full bg-muted px-3 py-1 text-xs'>{person.full_name}</span>)}</div> : <p className='text-sm text-muted-foreground'>No team members assigned.</p>}
+          {line && onManageTeam && <Button type='button' size='sm' variant='outline' onClick={() => onManageTeam(line.id)}><Users className='mr-1.5 h-4 w-4' />Manage team</Button>}
+        </div>
+      </section>
+    </div>
+  );
+
+  const materialDetails = (
+    <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
+      {[
+        ["C Hook", "c_hook"], ["L Hook", "l_hook"], ["Retainers", "retainers"], ["Nut & Bolt", "nut_bolt"], ["Top Bolt", "top_bolt"],
+        ["U Clip", "u_clip"], ["Concrete Nail", "concrete_nail"], ["Roll Plug", "roll_plug"], ["Screw Nail", "screw_nail"], ["Socket", "socket"],
+        ["Bend", "bend"], ["RJ11", "rj11"], ["RJ12", "rj12"], ["RJ45", "rj45"], ["Fiber Rosette", "fiber_rosette"],
+        ["S Rosette", "s_rosette"], ["FAC", "fac"], ["Internal Wire", "internal_wire"], ["Casing", "casing"], ["Conduit", "conduit"],
+        ["C Tie", "c_tie"], ["C Clip", "c_clip"], ["Tag Tie", "tag_tie"], ["Flexible", "flexible"], ["Cat 5", "cat5"], ["5.6 m Pole", "pole"], ["6.7 m Pole", "pole_67"],
+      ].map(([label, key]) => <div key={key} className='flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm'><span className='text-muted-foreground'>{label}</span><strong className='tabular-nums'>{formData[key] || "0"}</strong></div>)}
+    </div>
+  );
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -892,55 +936,23 @@ export function AddTelephoneLineModal({
             </div>
           ) : viewMode && line ? (
             <div className='min-h-0 flex-1 overflow-y-auto p-4 sm:p-6'>
-              <Tabs value={viewTab} onValueChange={setViewTab} className='space-y-4'>
-                <TabsList className='grid h-9 w-full grid-cols-2 sm:w-[320px]'>
-                  <TabsTrigger value='overview'>Line details</TabsTrigger>
-                  <TabsTrigger value='materials'>Materials</TabsTrigger>
-                </TabsList>
-                <TabsContent value='overview' className='mt-0 space-y-4'>
-                  <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
-                    {[
-                      ["Phone number", formData.phone_number], ["Installation date", formData.date], ["DP", formData.dp],
-                      ["Customer", formData.name], ["Address", formData.address],
-                      ["Power at DP", formData.power_dp || "—"],
-                      ["Power at inbox", formData.power_inbox || "—"],
-                      ["Cable start", `${formData.cable_start || "0"} m`], ["Cable middle", `${formData.cable_middle || "0"} m`],
-                      ["Cable end", `${formData.cable_end || "0"} m`], ["F1 length", `${formData.f1 || "0"} m`],
-                      ["G1 length", `${formData.g1 || "0"} m`], ["Total cable", `${formData.total_cable || "0"} m`], ["Wastage", `${formData.wastage_input || "0"} m`],
-                      ["Drum", formData.drum_number || "—"], ["ONT serial", formData.ont_serial || "—"],
-                      ["Voice test number", formData.voice_test_no || "—"], ["STB serial", formData.stb_serial || "—"],
-                      ["Sheet sync", line.sheet_sync_status ? (line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status) : "Not linked"],
-                    ].map(([label, value]) => (
-                      <div key={label} className={cn("min-w-0 rounded-lg border bg-muted/20 px-3 py-2.5", label === "Address" && "sm:col-span-2 lg:col-span-3")}>
-                        <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>{label}</div>
-                        <div className='mt-0.5 break-words text-sm font-medium'>{value || "—"}</div>
-                      </div>
-                    ))}
-                    <div className='rounded-lg border bg-muted/20 px-3 py-2.5'>
-                      <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>Status</div>
-                      <div className='mt-1 text-sm font-medium capitalize'>{String(line.status ?? "pending").replaceAll("_", " ")}</div>
-                    </div>
-                  </div>
-                  <section className='rounded-lg border p-3 sm:p-4'>
-                    <h3 className='mb-2 text-sm font-semibold'>Assigned team</h3>
-                    <div className='flex flex-wrap items-center justify-between gap-3'>
-                      {line.assignees?.length ? <div className='flex flex-wrap gap-2'>{line.assignees.map((person: any) => <span key={person.id} className='rounded-full bg-muted px-3 py-1 text-xs'>{person.full_name}</span>)}</div> : <p className='text-sm text-muted-foreground'>No team members assigned.</p>}
-                      {onManageTeam && <Button type='button' size='sm' variant='outline' onClick={() => onManageTeam(line.id)}><Users className='mr-1.5 h-4 w-4' />Manage team</Button>}
-                    </div>
-                  </section>
-                </TabsContent>
-                <TabsContent value='materials' className='mt-0'>
-                  <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
-                    {[
-                      ["C Hook", "c_hook"], ["L Hook", "l_hook"], ["Retainers", "retainers"], ["Nut & Bolt", "nut_bolt"], ["Top Bolt", "top_bolt"],
-                      ["U Clip", "u_clip"], ["Concrete Nail", "concrete_nail"], ["Roll Plug", "roll_plug"], ["Screw Nail", "screw_nail"], ["Socket", "socket"],
-                      ["Bend", "bend"], ["RJ11", "rj11"], ["RJ12", "rj12"], ["RJ45", "rj45"], ["Fiber Rosette", "fiber_rosette"],
-                      ["S Rosette", "s_rosette"], ["FAC", "fac"], ["Internal Wire", "internal_wire"], ["Casing", "casing"], ["Conduit", "conduit"],
-                      ["C Tie", "c_tie"], ["C Clip", "c_clip"], ["Tag Tie", "tag_tie"], ["Flexible", "flexible"], ["Cat 5", "cat5"], ["5.6 m Pole", "pole"], ["6.7 m Pole", "pole_67"],
-                    ].map(([label, key]) => <div key={key} className='flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm'><span className='text-muted-foreground'>{label}</span><strong className='tabular-nums'>{formData[key] || "0"}</strong></div>)}
-                  </div>
-                </TabsContent>
-              </Tabs>
+              <div className='lg:hidden'>
+                <Tabs value={viewTab} onValueChange={setViewTab} className='space-y-4'>
+                  <TabsList className='grid h-9 w-full grid-cols-2 sm:w-[320px]'>
+                    <TabsTrigger value='overview'>Line details</TabsTrigger>
+                    <TabsTrigger value='materials'>Materials</TabsTrigger>
+                  </TabsList>
+                  <TabsContent value='overview' className='mt-0'>{lineOverview}</TabsContent>
+                  <TabsContent value='materials' className='mt-0'>{materialDetails}</TabsContent>
+                </Tabs>
+              </div>
+              <div className='hidden space-y-5 lg:block'>
+                {lineOverview}
+                <section className='space-y-3 rounded-lg border p-4'>
+                  <h3 className='text-sm font-semibold'>Materials used</h3>
+                  {materialDetails}
+                </section>
+              </div>
             </div>
           ) : (
           <>
