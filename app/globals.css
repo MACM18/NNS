@@ -816,3 +816,48 @@
 @media (prefers-reduced-motion: reduce) {
   [data-responsive-dialog], [data-responsive-sheet] { animation: none; transition: none; }
 }
+
+/* Lines owns its row spacing; the compact dashboard defaults must not collapse it. */
+.dashboard-viewport [data-lines-table] tbody td {
+  padding-block: 0.75rem;
+}
+
+/* One document layout for viewing, editing and creating a line. */
+[data-line-workspace] .line-workspace-section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.625rem;
+  background: hsl(var(--card));
+}
+[data-line-workspace] .line-workspace-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid hsl(var(--border));
+  background: hsl(var(--primary) / 0.04);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+[data-line-workspace] .line-workspace-section-heading > svg { color: hsl(var(--primary)); }
+[data-line-workspace] .line-workspace-section-heading > span {
+  margin-left: auto;
+  color: hsl(var(--muted-foreground));
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-line-workspace] .line-workspace-input { min-width: 0; width: 100%; }
+[data-line-workspace] textarea.line-workspace-input { min-height: 4.5rem; resize: vertical; }
+[data-line-workspace] .line-workspace-input:read-only {
+  border-color: transparent;
+  background: hsl(var(--muted) / 0.3);
+  color: hsl(var(--foreground));
+  opacity: 1;
+  box-shadow: none;
+  cursor: text;
+}
+[data-line-workspace] input:read-only::-webkit-inner-spin-button,
+[data-line-workspace] input:read-only::-webkit-outer-spin-button,
+[data-line-workspace] input:read-only::-webkit-calendar-picker-indicator { visibility: hidden; }
+[data-line-workspace] input[type='number']:read-only { -moz-appearance: textfield; }

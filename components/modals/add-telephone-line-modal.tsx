@@ -28,16 +28,13 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LineWorkspaceFields } from "@/components/lines/line-workspace-fields";
 import {
-  AlertTriangle,
   Check,
   ChevronsUpDown,
-  Calculator,
+  Cable,
+  Save,
   Edit2,
-  Users,
-  Package,
   PlusCircle,
   Loader2,
 } from "lucide-react";
@@ -92,14 +89,13 @@ export function AddTelephoneLineModal({
   const [mobileStep, setMobileStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const formBodyRef = useRef<HTMLDivElement>(null);
-  const lineSteps = ["Installation", "Cable & drum", "Materials"];
+  const savedFormRef = useRef<Record<string, any> | null>(null);
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(false);
   const [lineDetailsLoading, setLineDetailsLoading] = useState(false);
   const [viewMode, setViewMode] = useState(Boolean(line && !startInEditMode));
-  const [viewTab, setViewTab] = useState("overview");
   const [dpSuggestions, setDpSuggestions] = useState<DPSuggestion[]>([]);
   const [drumOptions, setDrumOptions] = useState<DrumOption[]>([]);
-  const [dpOpen, setDpOpen] = useState(false);
   const [drumOpen, setDrumOpen] = useState(false);
   const [dpValidationError, setDpValidationError] = useState("");
   const [addDrumModalOpen, setAddDrumModalOpen] = useState(false);
@@ -222,7 +218,7 @@ export function AddTelephoneLineModal({
     if (open) {
       setMobileStep(0);
       setViewMode(Boolean(line && !startInEditMode));
-      setViewTab("overview");
+      setLoadError("");
       setDpValidationError("");
       fetchDrumOptions();
       if (line) {
@@ -233,11 +229,13 @@ export function AddTelephoneLineModal({
               fetch(`/api/lines/${line.id}`),
               fetch(`/api/lines/${line.id}/usage`),
             ]);
+            if (!lineResponse.ok || !usageResponse.ok) throw new Error("Could not load the complete line record. Close this window and try again.");
             const lineResult = await lineResponse.json();
             const usageResult = await usageResponse.json();
             if (!active) return;
             const saved = lineResult?.data ?? line;
-            setFormData((current) => ({
+            setFormData((current) => {
+              const savedValues = {
               ...current,
               date: String(saved.date ?? line.date ?? current.date).slice(0, 10),
               phone_number: saved.telephone_no ?? saved.phone_number ?? line.telephone_no ?? "",
@@ -258,9 +256,12 @@ export function AddTelephoneLineModal({
               ...Object.fromEntries([
                 "retainers", "l_hook", "nut_bolt", "top_bolt", "c_hook", "fiber_rosette", "internal_wire", "s_rosette", "fac", "casing", "c_tie", "c_clip", "conduit", "tag_tie", "flexible", "rj45", "cat5", "pole_67", "pole", "concrete_nail", "roll_plug", "screw_nail", "u_clip", "socket", "bend", "rj11", "rj12", "ont_serial", "voice_test_no", "stb_serial",
               ].map((key) => [key, String(saved[key] ?? current[key] ?? "")]))
-            }));
+              };
+              savedFormRef.current = savedValues;
+              return savedValues;
+            });
           } catch (error) {
-            if (active) console.error("Failed to load line details for workspace", error);
+            if (active) setLoadError(error instanceof Error ? error.message : "Could not load line details.");
           } finally {
             if (active) setLineDetailsLoading(false);
           }
@@ -636,6 +637,7 @@ export function AddTelephoneLineModal({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (viewMode || loading || lineDetailsLoading || loadError) return;
 
     const requiredFields = Array.from(
       formRef.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
@@ -725,20 +727,20 @@ export function AddTelephoneLineModal({
         l_hook: Number(formData.l_hook) || 0,
         nut_bolt: Number(formData.nut_bolt) || 0,
         top_bolt: Number(formData.top_bolt) || 0,
-        c_hook: Number(formData.c_hook) || 1,
-        fiber_rosette: Number(formData.fiber_rosette) || 1,
+        c_hook: Number(formData.c_hook) || 0,
+        fiber_rosette: Number(formData.fiber_rosette) || 0,
         internal_wire: Number(formData.internal_wire) || 0,
         s_rosette: Number(formData.s_rosette) || 0,
-        fac: Number(formData.fac) || 2,
+        fac: Number(formData.fac) || 0,
         casing: Number(formData.casing) || 0,
         c_tie: Number(formData.c_tie) || 0,
         c_clip: Number(formData.c_clip) || 0,
         conduit: Number(formData.conduit) || 0,
-        tag_tie: Number(formData.tag_tie) || 1,
+        tag_tie: Number(formData.tag_tie) || 0,
         ont_serial: formData.ont_serial || null,
         voice_test_no: formData.voice_test_no || null,
         stb_serial: formData.stb_serial || null,
-        flexible: Number(formData.flexible) || 2,
+        flexible: Number(formData.flexible) || 0,
         rj45: Number(formData.rj45) || 0,
         cat5: Number(formData.cat5) || 0,
         pole_67: Number(formData.pole_67) || 0,
@@ -861,970 +863,75 @@ export function AddTelephoneLineModal({
     }
   };
 
-  const isPowerInvalid = (value: string) => {
-    const num = Number.parseFloat(value);
-    return !isNaN(num) && num >= 30;
+  const canEdit = Boolean(role && ["admin", "moderator"].includes(role));
+  const cancelEditing = () => {
+    if (savedFormRef.current) setFormData({ ...savedFormRef.current });
+    setDpValidationError("");
+    setViewMode(true);
   };
 
-  const lineOverview = (
-    <div className='space-y-4'>
-      <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
-        {[
-          ["Phone number", formData.phone_number], ["Installation date", formData.date], ["DP", formData.dp],
-          ["Customer", formData.name], ["Address", formData.address],
-          ["Power at DP", formData.power_dp || "—"],
-          ["Power at inbox", formData.power_inbox || "—"],
-          ["Cable start", `${formData.cable_start || "0"} m`], ["Cable middle", `${formData.cable_middle || "0"} m`],
-          ["Cable end", `${formData.cable_end || "0"} m`], ["F1 length", `${formData.f1 || "0"} m`],
-          ["G1 length", `${formData.g1 || "0"} m`], ["Total cable", `${formData.total_cable || "0"} m`], ["Wastage", `${formData.wastage_input || "0"} m`],
-          ["Drum", formData.drum_number || "—"], ["ONT serial", formData.ont_serial || "—"],
-          ["Voice test number", formData.voice_test_no || "—"], ["STB serial", formData.stb_serial || "—"],
-          ["Sheet sync", line?.sheet_sync_status ? (line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status) : "Not linked"],
-          ["Status", String(line?.status ?? "pending").replaceAll("_", " ")],
-        ].map(([label, value]) => (
-          <div key={String(label)} className={cn("min-w-0 rounded-lg border bg-muted/20 px-3 py-2.5", label === "Address" && "sm:col-span-2 lg:col-span-3")}>
-            <div className='text-[11px] font-medium uppercase tracking-wide text-muted-foreground'>{label}</div>
-            <div className='mt-0.5 break-words text-sm font-medium'>{value || "—"}</div>
-          </div>
-        ))}
-      </div>
-      <section className='rounded-lg border p-3 sm:p-4'>
-        <h3 className='mb-2 text-sm font-semibold'>Assigned team</h3>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          {line?.assignees?.length ? <div className='flex flex-wrap gap-2'>{line.assignees.map((person: any) => <span key={person.id} className='rounded-full bg-muted px-3 py-1 text-xs'>{person.full_name}</span>)}</div> : <p className='text-sm text-muted-foreground'>No team members assigned.</p>}
-          {line && onManageTeam && <Button type='button' size='sm' variant='outline' onClick={() => onManageTeam(line.id)}><Users className='mr-1.5 h-4 w-4' />Manage team</Button>}
-        </div>
-      </section>
+  const drumControl = <div className='space-y-2'>
+    <Label>Cable drum</Label>
+    <Popover open={drumOpen && !viewMode} onOpenChange={setDrumOpen}>
+      <PopoverTrigger asChild>
+        <Button type='button' variant='outline' role='combobox' aria-label='Cable drum' aria-expanded={drumOpen && !viewMode} disabled={viewMode} className='w-full justify-between gap-2'>
+          <span className='min-w-0 truncate'>{formData.drum_number || "Select available drum"}</span>
+          <ChevronsUpDown className='h-4 w-4 shrink-0 opacity-50' />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className='w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0'>
+        <Command>
+          <CommandInput placeholder='Search drums...' />
+          <CommandList><CommandEmpty>No available drums found.</CommandEmpty><CommandGroup>
+            {drumOptions.map((drum) => <CommandItem key={drum.id} value={drum.drum_number} onSelect={() => { handleInputChange("selected_drum_id", drum.id); setDrumOpen(false); }}>
+              <Check className={cn("mr-2 h-4 w-4 shrink-0", formData.selected_drum_id === drum.id ? "opacity-100" : "opacity-0")} />
+              <div className='min-w-0'><p className='break-words'>{drum.drum_number}</p><p className='text-xs text-muted-foreground'>{drum.item_name} · {drum.current_quantity} m available</p></div>
+            </CommandItem>)}
+          </CommandGroup></CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+    <div className='flex items-center justify-between gap-3'>
+      <p className='text-xs text-muted-foreground'>Drums with more than 10 m available.</p>
+      <Button type='button' variant='outline' size='sm' disabled={viewMode} onClick={() => handleAddDrumModalChange(true)}><PlusCircle className='mr-1 h-3.5 w-3.5' />Add drum</Button>
     </div>
-  );
-
-  const materialDetails = (
-    <div className='grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5'>
-      {[
-        ["C Hook", "c_hook"], ["L Hook", "l_hook"], ["Retainers", "retainers"], ["Nut & Bolt", "nut_bolt"], ["Top Bolt", "top_bolt"],
-        ["U Clip", "u_clip"], ["Concrete Nail", "concrete_nail"], ["Roll Plug", "roll_plug"], ["Screw Nail", "screw_nail"], ["Socket", "socket"],
-        ["Bend", "bend"], ["RJ11", "rj11"], ["RJ12", "rj12"], ["RJ45", "rj45"], ["Fiber Rosette", "fiber_rosette"],
-        ["S Rosette", "s_rosette"], ["FAC", "fac"], ["Internal Wire", "internal_wire"], ["Casing", "casing"], ["Conduit", "conduit"],
-        ["C Tie", "c_tie"], ["C Clip", "c_clip"], ["Tag Tie", "tag_tie"], ["Flexible", "flexible"], ["Cat 5", "cat5"], ["5.6 m Pole", "pole"], ["6.7 m Pole", "pole_67"],
-      ].map(([label, key]) => <div key={key} className='flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm'><span className='text-muted-foreground'>{label}</span><strong className='tabular-nums'>{formData[key] || "0"}</strong></div>)}
-    </div>
-  );
+    {!viewMode && <p className='text-[11px] text-muted-foreground'>Adding a drum creates an inventory receipt and updates stock.</p>}
+    {formData.selected_drum_id && <div className='rounded-md bg-primary/5 p-2 text-xs'>Cable used: <strong>{formData.total_cable || "0"} m</strong>{drumOptions.find((drum) => drum.id === formData.selected_drum_id) && <> · Available: <strong>{drumOptions.find((drum) => drum.id === formData.selected_drum_id)?.current_quantity} m</strong></>}</div>}
+  </div>;
 
   return (
     <>
-      <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className='add-line-dialog !overflow-hidden flex h-[min(94dvh,900px)] w-[min(96vw,1100px)] max-w-none flex-col gap-0 rounded-xl p-0 sm:h-[min(90vh,900px)]'>
-          <DialogHeader className='shrink-0 border-b px-4 py-4 pr-14 sm:px-6 sm:py-5'>
-            <DialogTitle className='text-lg sm:text-xl'>
-              {line ? (viewMode ? `Line ${line.telephone_no ?? formData.phone_number}` : `Edit line ${line.telephone_no ?? formData.phone_number}`) : "Add telephone line"}
-            </DialogTitle>
-            <DialogDescription className='text-sm'>
-              {line ? (viewMode ? "Installation, customer, cable, team, and material details." : "Update this line and its cable and material details.") : "Enter installation details, cable readings, and materials used."}
-            </DialogDescription>
-            {viewMode && role && ["admin", "moderator"].includes(role) && (
-              <div className='absolute right-12 top-4 sm:right-14 sm:top-5'>
-                <Button type='button' size='sm' onClick={() => setViewMode(false)}>
-                  <Edit2 className='mr-1.5 h-4 w-4' /> Edit
-                </Button>
+      <Dialog open={open} onOpenChange={(nextOpen) => { if (!loading) onOpenChange(nextOpen); }}>
+        <DialogContent data-line-workspace data-mode={viewMode ? "view" : "edit"} className='add-line-dialog !overflow-hidden flex h-[min(94dvh,900px)] w-[min(96vw,1100px)] max-w-none flex-col gap-0 rounded-xl p-0 sm:h-[min(90vh,900px)]'>
+          <DialogHeader className='shrink-0 border-b bg-primary/[0.04] px-4 py-4 pr-14 sm:px-5 sm:pr-14'>
+            <div className='flex min-w-0 items-center gap-3'>
+              <span className='flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary/15 bg-primary/10 text-primary'><Cable className='h-5 w-5' /></span>
+              <div className='min-w-0'>
+                <DialogTitle className='break-words text-lg'> {line ? `Line ${line.telephone_no ?? formData.phone_number}` : "New telephone line"}</DialogTitle>
+                <DialogDescription className='text-xs'>{line ? "Installation record" : "Customer, cable and material details"}</DialogDescription>
               </div>
-            )}
+            </div>
           </DialogHeader>
-
-          {lineDetailsLoading && line ? (
-            <div className='flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-muted-foreground'>
-              <Loader2 className='h-4 w-4 animate-spin' /> Loading line details…
+          <div className='flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2 sm:px-5'>
+            <div className='flex flex-wrap items-center gap-2 text-xs'>
+              <span className='rounded-md bg-primary/10 px-2 py-1 font-medium text-primary'>{line ? (viewMode ? "View only" : "Editing") : "New entry"}</span>
+              {line && <span className='capitalize text-muted-foreground'>{String(line.status || "pending").replaceAll("_", " ")}</span>}
+              {line?.sheet_sync_status && <span className='border-l pl-2 text-muted-foreground'>Sheet: {line.sheet_sync_status === "review" ? "Needs review" : line.sheet_sync_status}</span>}
             </div>
-          ) : viewMode && line ? (
-            <div className='min-h-0 flex-1 overflow-y-auto p-4 sm:p-6'>
-              <div className='lg:hidden'>
-                <Tabs value={viewTab} onValueChange={setViewTab} className='space-y-4'>
-                  <TabsList className='grid h-9 w-full grid-cols-2 sm:w-[320px]'>
-                    <TabsTrigger value='overview'>Line details</TabsTrigger>
-                    <TabsTrigger value='materials'>Materials</TabsTrigger>
-                  </TabsList>
-                  <TabsContent value='overview' className='mt-0'>{lineOverview}</TabsContent>
-                  <TabsContent value='materials' className='mt-0'>{materialDetails}</TabsContent>
-                </Tabs>
-              </div>
-              <div className='hidden space-y-5 lg:block'>
-                {lineOverview}
-                <section className='space-y-3 rounded-lg border p-4'>
-                  <h3 className='text-sm font-semibold'>Materials used</h3>
-                  {materialDetails}
-                </section>
-              </div>
-            </div>
-          ) : (
-          <>
-          <div className='shrink-0 border-b bg-muted/20 px-4 py-3 md:hidden'>
-            <div className='mb-2 flex items-center justify-between text-sm'>
-              <span className='font-medium'>{lineSteps[mobileStep]}</span>
-              <span className='text-muted-foreground'>Step {mobileStep + 1} of {lineSteps.length}</span>
-            </div>
-            <div className='flex gap-1.5' aria-label={`Step ${mobileStep + 1} of ${lineSteps.length}`}>
-              {lineSteps.map((step, index) => (
-                <div key={step} className={cn("h-1.5 flex-1 rounded-full", index <= mobileStep ? "bg-primary" : "bg-muted")} />
-              ))}
-            </div>
+            {line && canEdit && <Button type='button' size='sm' variant='outline' disabled={!viewMode || lineDetailsLoading || Boolean(loadError)} onClick={() => setViewMode(false)}><Edit2 className='mr-1 h-3.5 w-3.5' />Edit</Button>}
           </div>
-
-          <form ref={formRef} noValidate onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-            <div ref={formBodyRef} className='min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:space-y-5 sm:px-6 sm:py-5'>
-            <div data-line-step='0' className={cn("grid grid-cols-1 gap-4 md:grid-cols-2", mobileStep === 0 ? "block md:grid" : "hidden md:grid")}>
-            {/* Basic Information */}
-            <div className='space-y-3 rounded-xl border bg-card p-4 sm:space-y-4 sm:p-5'>
-              <h3 className='text-base font-semibold sm:text-lg'>
-                Basic Information
-              </h3>
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                <div>
-                  <Label htmlFor='date'>Date</Label>
-                  <Input
-                    id='date'
-                    type='date'
-                    value={formData.date}
-                    onChange={(e) => handleInputChange("date", e.target.value)}
-                    required={!line}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor='phone_number'>Phone Number</Label>
-                  <Input
-                    id='phone_number'
-                    value={formData.phone_number}
-                    onChange={(e) =>
-                      handleInputChange("phone_number", e.target.value)
-                    }
-                    placeholder='e.g., 0342217442'
-                    required
-                  />
-                </div>
+          {lineDetailsLoading ? <div className='flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-muted-foreground'><Loader2 className='h-4 w-4 animate-spin' />Loading line details…</div> : loadError ? <div role='alert' className='p-5 text-sm text-destructive'>{loadError}</div> :
+            <form ref={formRef} noValidate onSubmit={handleSubmit} className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+              <div ref={formBodyRef} className='min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/20 p-3 sm:p-4'>
+                <LineWorkspaceFields values={formData} readOnly={viewMode || loading} creating={!line} section={mobileStep} onSectionChange={setMobileStep} onChange={handleInputChange} dpError={dpValidationError} drumControl={drumControl} workers={line?.assignees} onManageTeam={line && onManageTeam && canEdit ? () => onManageTeam(line.id) : undefined} />
               </div>
-            </div>
-
-            {/* DP Configuration */}
-            <div className='space-y-3 rounded-xl border bg-card p-4 sm:space-y-4 sm:p-5'>
-              <h3 className='text-base sm:text-lg font-medium'>
-                DP Configuration
-              </h3>
-              <div>
-                <Label htmlFor='dp'>DP</Label>
-                <Input
-                  id='dp'
-                  value={formData.dp}
-                  onChange={(e) => handleInputChange("dp", e.target.value)}
-                  placeholder='e.g., HR-PKJ-0536-021-05'
-                  required={!line}
-                />
-                {dpValidationError && (
-                  <div className='flex items-center gap-2 mt-2 text-red-600 text-sm'>
-                    <AlertTriangle className='h-4 w-4' />
-                    {dpValidationError}
-                  </div>
-                )}
-                <p className='text-xs text-muted-foreground mt-1'>
-                  Format: XX-XXXX-XXXX-XXX-0X (2 uppercase strings, 2 numbers,
-                  last value 01-08)
-                </p>
-              </div>
-            </div>
-
-            {/* Power Values */}
-            <div className='space-y-3 rounded-xl border bg-card p-4 sm:space-y-4 sm:p-5'>
-              <h3 className='text-base sm:text-lg font-medium'>
-                Power Measurements
-              </h3>
-              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-                <div>
-                  <Label htmlFor='power_dp'>Power (DP)</Label>
-                  <Input
-                    id='power_dp'
-                    type='number'
-                    step='0.01'
-                    value={formData.power_dp}
-                    onChange={(e) =>
-                      handleInputChange("power_dp", e.target.value)
-                    }
-                    className={
-                      isPowerInvalid(formData.power_dp)
-                        ? "border-red-500 text-red-600"
-                        : ""
-                    }
-                    required={!line}
-                  />
-                  {isPowerInvalid(formData.power_dp) && (
-                    <p className='text-red-600 text-xs mt-1'>
-                      ⚠️ Value must be less than 30
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor='power_inbox'>Power (Inbox)</Label>
-                  <Input
-                    id='power_inbox'
-                    type='number'
-                    step='0.01'
-                    value={formData.power_inbox}
-                    onChange={(e) =>
-                      handleInputChange("power_inbox", e.target.value)
-                    }
-                    className={
-                      isPowerInvalid(formData.power_inbox)
-                        ? "border-red-500 text-red-600"
-                        : ""
-                    }
-                    required={!line}
-                  />
-                  {isPowerInvalid(formData.power_inbox) && (
-                    <p className='text-red-600 text-xs mt-1'>
-                      ⚠️ Value must be less than 30
-                    </p>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* Customer Information */}
-            <div className='space-y-3 rounded-xl border bg-card p-4 sm:space-y-4 sm:p-5 md:col-span-2'>
-              <h3 className='text-base sm:text-lg font-medium'>
-                Customer Information
-              </h3>
-              <div className='grid grid-cols-1 gap-4'>
-                <div>
-                  <Label htmlFor='name'>Name</Label>
-                  <Input
-                    id='name'
-                    value={formData.name}
-                    onChange={(e) => handleInputChange("name", e.target.value)}
-                    required={!line}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor='address'>Address</Label>
-                  <Textarea
-                    id='address'
-                    value={formData.address}
-                    onChange={(e) =>
-                      handleInputChange("address", e.target.value)
-                    }
-                    required={!line}
-                  />
-                </div>
-              </div>
-            </div>
-            </div>
-
-            <div data-line-step='1' className={cn(mobileStep === 1 ? "block" : "hidden", "md:block")}>
-
-            {/* Cable Measurements with Drum Selection */}
-            <div className='space-y-4 rounded-xl border bg-card p-4 sm:space-y-5 sm:p-5'>
-              <h3 className='text-lg font-medium flex items-center gap-2'>
-                <Calculator className='h-5 w-5' />
-                Cable Measurements & Drum Tracking
-              </h3>
-
-              {/* Drum Selection */}
-              <div>
-                <Label htmlFor='drum_selection'>Select Cable Drum</Label>
-                <Popover open={drumOpen} onOpenChange={setDrumOpen}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant='outline'
-                      role='combobox'
-                      aria-expanded={drumOpen}
-                      className='w-full justify-between bg-transparent'
-                    >
-                      {formData.drum_number || "Select available drum"}
-                      <ChevronsUpDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className='w-full p-0'>
-                    <Command>
-                      <CommandInput placeholder='Search drums...' />
-                      <CommandList>
-                        <CommandEmpty>No available drums found.</CommandEmpty>
-                        <CommandGroup>
-                          {drumOptions.map((drum) => (
-                            <CommandItem
-                              key={drum.id}
-                              value={drum.id}
-                              onSelect={(currentValue) => {
-                                handleInputChange(
-                                  "selected_drum_id",
-                                  currentValue
-                                );
-                                setDrumOpen(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  formData.selected_drum_id === drum.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
-                                )}
-                              />
-                              <div className='flex flex-col'>
-                                <span>{drum.drum_number}</span>
-                                <span className='text-xs text-muted-foreground'>
-                                  {drum.item_name} - {drum.current_quantity}m
-                                  available
-                                </span>
-                              </div>
-                            </CommandItem>
-                          ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                <div className='mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2'>
-                  <p className='text-xs text-muted-foreground'>
-                    Select a drum to track cable usage. Only drums with more
-                    than 10m are shown.
-                  </p>
-                  <Button
-                    type='button'
-                    variant='secondary'
-                    size='sm'
-                    className='w-full sm:w-auto gap-2'
-                    onClick={() => handleAddDrumModalChange(true)}
-                  >
-                    <PlusCircle className='h-4 w-4' />
-                    Add new drum
-                  </Button>
-                </div>
-                <p className='text-xs text-muted-foreground'>
-                  New drums automatically create an inventory invoice and update
-                  available stock.
-                </p>
-              </div>
-
-              <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-                <div>
-                  <Label htmlFor='cable_start'>Cable Start (m)</Label>
-                  <Input
-                    id='cable_start'
-                    type='number'
-                    step='0.01'
-                    value={formData.cable_start}
-                    onChange={(e) =>
-                      handleInputChange("cable_start", e.target.value)
-                    }
-                    placeholder='e.g., 1500'
-                    required={!line}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor='cable_middle'>Cable Middle (m)</Label>
-                  <Input
-                    id='cable_middle'
-                    type='number'
-                    step='0.01'
-                    value={formData.cable_middle}
-                    onChange={(e) =>
-                      handleInputChange("cable_middle", e.target.value)
-                    }
-                    placeholder='e.g., 1450'
-                    required={!line}
-                  />
-                </div>
-                <div>
-                  <Label htmlFor='cable_end'>Cable End (m)</Label>
-                  <Input
-                    id='cable_end'
-                    type='number'
-                    step='0.01'
-                    value={formData.cable_end}
-                    onChange={(e) =>
-                      handleInputChange("cable_end", e.target.value)
-                    }
-                    placeholder='e.g., 1400'
-                    required={!line}
-                  />
-                </div>
-              </div>
-
-              {/* Auto-calculated values */}
-              <div className='grid grid-cols-1 md:grid-cols-4 gap-4 p-4 bg-muted/50 rounded-lg'>
-                <div>
-                  <Label className='text-sm font-medium'>
-                    F1 (|Start - Middle|)
-                  </Label>
-                  <div className='text-lg font-bold text-blue-600'>
-                    {formData.f1}m
-                  </div>
-                </div>
-                <div>
-                  <Label className='text-sm font-medium'>
-                    G1 (|Middle - End|)
-                  </Label>
-                  <div className='text-lg font-bold text-blue-600'>
-                    {formData.g1}m
-                  </div>
-                </div>
-                <div>
-                  <Label className='text-sm font-medium'>
-                    Total Cable Used (F1 + G1)
-                  </Label>
-                  <div className='text-lg font-bold text-green-600'>
-                    {formData.total_cable}m
-                  </div>
-                </div>
-                <div>
-                  <Label htmlFor='wastage_input'>Manual Wastage</Label>
-                  <Input
-                    id='wastage_input'
-                    type='number'
-                    step='0.01'
-                    value={formData.wastage_input}
-                    onChange={(e) =>
-                      handleInputChange("wastage_input", e.target.value)
-                    }
-                    placeholder='0.00'
-                  />
-                </div>
-              </div>
-
-              {/* Drum availability check */}
-              {formData.selected_drum_id &&
-                Number.parseFloat(formData.total_cable || "0") > 0 && (
-                  <div className='p-3 bg-blue-50 dark:bg-blue-950 rounded-lg'>
-                    <div className='flex items-center gap-2'>
-                      <Package className='h-4 w-4 text-blue-600' />
-                      <span className='text-sm font-medium'>
-                        Drum Usage Check
-                      </span>
-                    </div>
-                    <p className='text-sm text-muted-foreground mt-1'>
-                      Required: {formData.total_cable}m | Available:{" "}
-                      {drumOptions
-                        .find((d) => d.id === formData.selected_drum_id)
-                        ?.current_quantity.toFixed(2)}
-                      m
-                    </p>
-                    {Number.parseFloat(formData.total_cable) >
-                      (drumOptions.find(
-                        (d) => d.id === formData.selected_drum_id
-                      )?.current_quantity || 0) && (
-                      <p className='text-sm text-red-600 mt-1'>
-                        ⚠️ Insufficient cable in selected drum
-                      </p>
-                    )}
-                  </div>
-                )}
-            </div>
-
-            </div>
-
-            <Separator className='hidden md:block' />
-
-            {/* Inventory Section - keeping the existing comprehensive inventory fields */}
-            <div data-line-step='2' className={cn(mobileStep === 2 ? "block" : "hidden", "md:block")}>
-            <div className='space-y-4 rounded-xl border bg-card p-3 sm:space-y-5 sm:p-4 [&_input]:h-9 [&_input]:text-sm [&_label]:text-xs [&_label]:leading-4'>
-              <h3 className='text-lg font-medium flex items-center gap-2'>
-                <Package className='h-5 w-5' />
-                Inventory & Materials Used
-              </h3>
-
-              {/* Hardware Components */}
-              <div className='space-y-2'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Hardware Components
-                </h4>
-                <div className='grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6'>
-                  <div>
-                    <Label htmlFor='retainers'>Retainers</Label>
-                    <Input
-                      id='retainers'
-                      type='number'
-                      min='0'
-                      value={formData.retainers}
-                      onChange={(e) =>
-                        handleInputChange("retainers", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='l_hook'>L-Hook</Label>
-                    <Input
-                      id='l_hook'
-                      type='number'
-                      min='0'
-                      value={formData.l_hook}
-                      onChange={(e) =>
-                        handleInputChange("l_hook", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label
-                      htmlFor='nut_bolt'
-                      className='flex items-center gap-1'
-                    >
-                      Nut & Bolt
-                      <span title='Auto-calculated: ½ of L-Hook'>
-                        <Calculator className='h-3 w-3 text-blue-500' />
-                      </span>
-                    </Label>
-                    <Input
-                      id='nut_bolt'
-                      type='number'
-                      min='0'
-                      value={formData.nut_bolt}
-                      onChange={(e) =>
-                        handleInputChange("nut_bolt", e.target.value)
-                      }
-                      className='bg-blue-50 dark:bg-blue-950'
-                    />
-                    <p className='text-xs text-blue-600 mt-1'>
-                      Auto: ½ of L-Hook (
-                      {Math.ceil(
-                        (Number.parseInt(formData.l_hook.toString()) || 0) / 2
-                      )}
-                      )
-                    </p>
-                  </div>
-                  <div>
-                    <Label htmlFor='top_bolt'>Top-Bolt</Label>
-                    <Input
-                      id='top_bolt'
-                      type='number'
-                      min='0'
-                      value={formData.top_bolt}
-                      onChange={(e) =>
-                        handleInputChange("top_bolt", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='c_hook'>C-Hook (Default: 1)</Label>
-                    <Input
-                      id='c_hook'
-                      type='number'
-                      min='0'
-                      value={formData.c_hook}
-                      onChange={(e) =>
-                        handleInputChange("c_hook", e.target.value)
-                      }
-                      className='bg-green-50 dark:bg-green-950'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='u_clip'>U-clip</Label>
-                    <Input
-                      id='u_clip'
-                      type='number'
-                      min='0'
-                      value={formData.u_clip}
-                      onChange={(e) =>
-                        handleInputChange("u_clip", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='concrete_nail'>Concrete Nail</Label>
-                    <Input
-                      id='concrete_nail'
-                      type='number'
-                      min='0'
-                      value={formData.concrete_nail}
-                      onChange={(e) =>
-                        handleInputChange("concrete_nail", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='roll_plug'>Roll Plug</Label>
-                    <Input
-                      id='roll_plug'
-                      type='number'
-                      min='0'
-                      value={formData.roll_plug}
-                      onChange={(e) =>
-                        handleInputChange("roll_plug", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label
-                      htmlFor='screw_nail'
-                      className='flex items-center gap-1'
-                    >
-                      Screw Nail
-                      <span title='Auto-synced with Roll Plug'>
-                        <Calculator className='h-3 w-3 text-blue-500' />
-                      </span>
-                    </Label>
-                    <Input
-                      id='screw_nail'
-                      type='number'
-                      min='0'
-                      value={formData.screw_nail}
-                      onChange={(e) =>
-                        handleInputChange("screw_nail", e.target.value)
-                      }
-                      className='bg-blue-50 dark:bg-blue-950'
-                    />
-                    <p className='text-xs text-blue-600 mt-1'>
-                      Auto: Same as Roll Plug ({formData.roll_plug})
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Fiber & Network Components */}
-              <div className='space-y-2'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Fiber & Network Components
-                </h4>
-                <div className='grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6'>
-                  <div>
-                    <Label htmlFor='fiber_rosette'>
-                      Fiber-Rosette (Default: 1)
-                    </Label>
-                    <Input
-                      id='fiber_rosette'
-                      type='number'
-                      min='0'
-                      value={formData.fiber_rosette}
-                      onChange={(e) =>
-                        handleInputChange("fiber_rosette", e.target.value)
-                      }
-                      className='bg-green-50 dark:bg-green-950'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='s_rosette'>S-Rosette</Label>
-                    <Input
-                      id='s_rosette'
-                      type='number'
-                      min='0'
-                      value={formData.s_rosette}
-                      onChange={(e) =>
-                        handleInputChange("s_rosette", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='fac'>FAC (Default: 2)</Label>
-                    <Input
-                      id='fac'
-                      type='number'
-                      min='0'
-                      value={formData.fac}
-                      onChange={(e) => handleInputChange("fac", e.target.value)}
-                      className='bg-green-50 dark:bg-green-950'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='rj45'>RJ45</Label>
-                    <Input
-                      id='rj45'
-                      type='number'
-                      min='0'
-                      value={formData.rj45}
-                      onChange={(e) =>
-                        handleInputChange("rj45", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='rj11'>RJ11</Label>
-                    <Input
-                      id='rj11'
-                      type='number'
-                      min='0'
-                      value={formData.rj11}
-                      onChange={(e) =>
-                        handleInputChange("rj11", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='rj12'>RJ12</Label>
-                    <Input
-                      id='rj12'
-                      type='number'
-                      min='0'
-                      value={formData.rj12}
-                      onChange={(e) =>
-                        handleInputChange("rj12", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='socket'>Socket</Label>
-                    <Input
-                      id='socket'
-                      type='number'
-                      min='0'
-                      value={formData.socket}
-                      onChange={(e) =>
-                        handleInputChange("socket", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='bend'>Bend</Label>
-                    <Input
-                      id='bend'
-                      type='number'
-                      min='0'
-                      value={formData.bend}
-                      onChange={(e) =>
-                        handleInputChange("bend", e.target.value)
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Cables & Wiring */}
-              <div className='space-y-2'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Cables & Wiring (meters)
-                </h4>
-                <div className='grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6'>
-                  <div>
-                    <Label htmlFor='internal_wire'>Internal Wire</Label>
-                    <Input
-                      id='internal_wire'
-                      type='number'
-                      step='0.01'
-                      min='0'
-                      value={formData.internal_wire}
-                      onChange={(e) =>
-                        handleInputChange("internal_wire", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='cat5'>Cat 5</Label>
-                    <Input
-                      id='cat5'
-                      type='number'
-                      step='0.01'
-                      min='0'
-                      value={formData.cat5}
-                      onChange={(e) =>
-                        handleInputChange("cat5", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='casing'>Casing</Label>
-                    <Input
-                      id='casing'
-                      type='number'
-                      step='0.01'
-                      min='0'
-                      value={formData.casing}
-                      onChange={(e) =>
-                        handleInputChange("casing", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='conduit'>Conduit</Label>
-                    <Input
-                      id='conduit'
-                      type='number'
-                      step='0.01'
-                      min='0'
-                      value={formData.conduit}
-                      onChange={(e) =>
-                        handleInputChange("conduit", e.target.value)
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Accessories & Ties */}
-              <div className='space-y-2'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Accessories & Ties
-                </h4>
-                <div className='grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6'>
-                  <div>
-                    <Label htmlFor='c_tie'>C-tie</Label>
-                    <Input
-                      id='c_tie'
-                      type='number'
-                      min='0'
-                      value={formData.c_tie}
-                      onChange={(e) =>
-                        handleInputChange("c_tie", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='c_clip'>C-clip</Label>
-                    <Input
-                      id='c_clip'
-                      type='number'
-                      min='0'
-                      value={formData.c_clip}
-                      onChange={(e) =>
-                        handleInputChange("c_clip", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='tag_tie'>Tag tie (Default: 1)</Label>
-                    <Input
-                      id='tag_tie'
-                      type='number'
-                      min='0'
-                      value={formData.tag_tie}
-                      onChange={(e) =>
-                        handleInputChange("tag_tie", e.target.value)
-                      }
-                      className='bg-green-50 dark:bg-green-950'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='flexible'>Flexible (Default: 2)</Label>
-                    <Input
-                      id='flexible'
-                      type='number'
-                      min='0'
-                      value={formData.flexible}
-                      onChange={(e) =>
-                        handleInputChange("flexible", e.target.value)
-                      }
-                      className='bg-green-50 dark:bg-green-950'
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Infrastructure */}
-              <div className='space-y-2'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Infrastructure
-                </h4>
-                <div className='grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6'>
-                  <div>
-                    <Label htmlFor='pole_67'>Pole 6.7</Label>
-                    <Input
-                      id='pole_67'
-                      type='number'
-                      min='0'
-                      value={formData.pole_67}
-                      onChange={(e) =>
-                        handleInputChange("pole_67", e.target.value)
-                      }
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='pole'>Pole 5.6</Label>
-                    <Input
-                      id='pole'
-                      type='number'
-                      min='0'
-                      value={formData.pole}
-                      onChange={(e) =>
-                        handleInputChange("pole", e.target.value)
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Device Serials */}
-              <div className='space-y-3 sm:space-y-4'>
-                <h4 className='text-md font-medium text-muted-foreground'>
-                  Device Information
-                </h4>
-                <div className='grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3'>
-                  <div>
-                    <Label htmlFor='ont_serial'>ONT (Hexadecimal Serial)</Label>
-                    <Input
-                      id='ont_serial'
-                      value={formData.ont_serial}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "ont_serial",
-                          e.target.value.toUpperCase()
-                        )
-                      }
-                      placeholder='e.g., 48575443A1B2C3D4'
-                      className='font-mono'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='voice_test_no'>Voice Test No</Label>
-                    <Input
-                      id='voice_test_no'
-                      value={formData.voice_test_no}
-                      onChange={(e) =>
-                        handleInputChange("voice_test_no", e.target.value)
-                      }
-                      placeholder='Voice test number'
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor='stb_serial'>STB (Hexadecimal Serial)</Label>
-                    <Input
-                      id='stb_serial'
-                      value={formData.stb_serial}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "stb_serial",
-                          e.target.value.toUpperCase()
-                        )
-                      }
-                      placeholder='e.g., 12345ABCDEF67890'
-                      className='font-mono'
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-            </div>
-            </div>
-
-            <DialogFooter className='sticky bottom-0 z-10 shrink-0 border-t bg-background/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:flex-row sm:gap-2 sm:px-6'>
-              <Button
-                type='button'
-                variant='outline'
-                onClick={() => line ? setViewMode(true) : onOpenChange(false)}
-                className='w-full sm:w-auto'
-              >
-                {line ? "Back to details" : "Cancel"}
-              </Button>
-              {mobileStep > 0 && (
-                <Button type='button' variant='outline' onClick={() => setMobileStep((step) => Math.max(0, step - 1))} className='w-full md:hidden'>
-                  Back
-                </Button>
-              )}
-              {mobileStep < lineSteps.length - 1 && (
-                <Button type='button' onClick={() => {
-                  const section = formRef.current?.querySelector<HTMLElement>(`[data-line-step="${mobileStep}"]`);
-                  const invalid = Array.from(section?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("[required]") ?? []).find((field) => !field.checkValidity());
-                  if (invalid) { invalid.reportValidity(); return; }
-                  if (
-                    mobileStep === 0 &&
-                    (dpValidationError || (!line && (isPowerInvalid(formData.power_dp) || isPowerInvalid(formData.power_inbox))))
-                  ) return;
-                  setMobileStep((step) => Math.min(lineSteps.length - 1, step + 1));
-                }} className='w-full md:hidden'>
-                  Continue
-                </Button>
-              )}
-              <Button
-                type='submit'
-                disabled={loading || lineDetailsLoading || !!dpValidationError}
-                className={cn("w-full sm:w-auto", mobileStep < lineSteps.length - 1 && "hidden md:inline-flex")}
-              >
-                {loading ? (line ? "Saving..." : "Adding...") : (line ? "Save changes" : "Add telephone line")}
-              </Button>
-            </DialogFooter>
-          </form>
-          </>
-          )}
+              <DialogFooter className='shrink-0 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:items-center sm:justify-between'>
+                <p className='mr-auto hidden text-xs text-muted-foreground sm:block'>{viewMode ? "Choose Edit to update this record." : "Changes are saved when you submit."}</p>
+                <Button type='button' variant='outline' disabled={loading} onClick={() => line && !viewMode ? cancelEditing() : onOpenChange(false)}>{viewMode ? "Close" : line ? "Cancel edits" : "Cancel"}</Button>
+                {!viewMode && <Button type='submit' disabled={loading || lineDetailsLoading || !!dpValidationError}><Save className='mr-1.5 h-4 w-4' />{loading ? "Saving…" : line ? "Save changes" : "Create line"}</Button>}
+              </DialogFooter>
+            </form>
+          }
         </DialogContent>
       </Dialog>
 

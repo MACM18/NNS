@@ -500,7 +500,7 @@ export function LineDetailsTable({
         ))}
       </div>
 
-      <div className='hidden overflow-x-auto rounded-lg border lg:block'>
+      <div data-lines-table className='hidden overflow-x-auto rounded-lg border lg:block'>
         <Table>
           <TableHeader>
             <TableRow>
@@ -583,7 +583,7 @@ export function LineDetailsTable({
             {filteredData.map((line) => (
                 <TableRow
                   key={line.id}
-                  className='cursor-pointer hover:bg-muted/40 [&_td]:py-2.5'
+                  className='cursor-pointer hover:bg-muted/40'
                   onClick={() => openLineWorkspace(line)}
                   onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); openLineWorkspace(line); } }}
                   tabIndex={0}
