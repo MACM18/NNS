@@ -369,7 +369,7 @@ export default function DailyBookPage() {
   return <div className="w-full min-w-0 space-y-3 pb-3">
     <header data-page-toolbar className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
       <DashboardPageMetrics />
-      <div className="flex items-center gap-2"><Button variant="outline" size="icon" aria-label="Previous day" onClick={() => void navigateDate(shortDate(date, -1))}><ChevronLeft className="h-4 w-4" /></Button><div className="relative min-w-0 flex-1 sm:flex-none"><CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input type="date" value={date} onChange={(event) => event.target.value && void navigateDate(event.target.value)} className="h-10 w-full pl-11 pr-2 sm:w-[170px]" aria-label="Work date" /></div><Button variant="outline" size="icon" aria-label="Next day" onClick={() => void navigateDate(shortDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button></div>
+      <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto"><Button variant="outline" size="icon" aria-label="Previous day" onClick={() => void navigateDate(shortDate(date, -1))}><ChevronLeft className="h-4 w-4" /></Button><Input type="date" value={date} onChange={(event) => event.target.value && void navigateDate(event.target.value)} className="h-10 min-w-0 flex-1 px-3 sm:w-[170px] sm:flex-none" aria-label="Work date" /><Button variant="outline" size="icon" aria-label="Next day" onClick={() => void navigateDate(shortDate(date, 1))}><ChevronRight className="h-4 w-4" /></Button></div>
     </header>
 
     {error && !selectedId && <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</div>}
