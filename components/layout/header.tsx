@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -10,11 +10,9 @@ import {
   Settings,
   Check,
   Trash2,
-  X,
   Phone,
   Package,
   FileText,
-  CheckCircle,
   ClipboardList,
   WalletCards,
   Settings2,
@@ -43,18 +41,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useNotification } from "@/contexts/notification-context";
-import { useAuth } from "@/contexts/auth-context";
 import { cn } from "@/lib/utils";
 import { AddTelephoneLineModal } from "../modals/add-telephone-line-modal";
 import { CommandMenu } from "@/components/navigation/command-menu";
-
-interface SearchResult {
-  id: string;
-  type: "line" | "task" | "invoice" | "inventory";
-  title: string;
-  subtitle: string;
-  data: Record<string, unknown>;
-}
 
 const dashboardPageTitles: Record<string, string> = {
   "/dashboard": "Dashboard",
@@ -67,6 +56,7 @@ const dashboardPageTitles: Record<string, string> = {
   "/dashboard/work-tracking": "Work Tracking",
   "/dashboard/inventory": "Inventory",
   "/dashboard/payroll": "Payroll",
+  "/dashboard/search": "Search",
   "/dashboard/insights": "Insights",
   "/dashboard/notifications": "Notifications",
   "/dashboard/force-password-change": "Change Password",
@@ -99,145 +89,13 @@ export function Header() {
     deleteNotification,
     isLoading,
   } = useNotification();
-  const { user } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const pageTitle = getDashboardPageTitle(pathname);
 
   const [openAddTelephoneLineModal, setOpenAddTelephoneLineModal] =
     useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showSearchResults, setShowSearchResults] = useState(false);
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [isMobileActionsOpen, setIsMobileActionsOpen] = useState(false);
-
-  const searchRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setShowSearchResults(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
-  const performQuickSearch = useCallback(
-    async (query: string) => {
-      if (!query.trim() || !user) {
-        setSearchResults([]);
-        setShowSearchResults(false);
-        return;
-      }
-
-      setIsSearching(true);
-      setShowSearchResults(true);
-
-      try {
-        const response = await fetch(
-          `/api/search?q=${encodeURIComponent(query)}`
-        );
-
-        if (!response.ok) {
-          throw new Error("Search failed");
-        }
-
-        const data = await response.json();
-        setSearchResults(data.results || []);
-      } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error("Quick search error:", error);
-        setSearchResults([]);
-      } finally {
-        setIsSearching(false);
-      }
-    },
-    [user]
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (searchQuery.length > 2) {
-        performQuickSearch(searchQuery);
-      } else {
-        setSearchResults([]);
-        setIsSearching(false);
-        setShowSearchResults(false);
-      }
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [performQuickSearch, searchQuery]);
-
-  const handleQuickSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (searchQuery.trim()) {
-      void performQuickSearch(searchQuery);
-    }
-  };
-
-  const handleSearchResultClick = (
-    result: SearchResult,
-    closeMobileSheet = false
-  ) => {
-    setShowSearchResults(false);
-    setSearchQuery("");
-
-    if (closeMobileSheet) {
-      setIsMobileSearchOpen(false);
-    }
-
-    router.push(`/dashboard/search/details/${result.type}/${result.id}`);
-  };
-
-  const clearSearch = (closeMobileSheet = false) => {
-    setSearchQuery("");
-    setSearchResults([]);
-    setShowSearchResults(false);
-
-    if (closeMobileSheet) {
-      setIsMobileSearchOpen(false);
-    }
-  };
-
-  const getResultIcon = (type: string) => {
-    switch (type) {
-      case "line":
-        return <Phone className='h-4 w-4' />;
-      case "task":
-        return <CheckCircle className='h-4 w-4' />;
-      case "invoice":
-        return <FileText className='h-4 w-4' />;
-      case "inventory":
-        return <Package className='h-4 w-4' />;
-      default:
-        return <Search className='h-4 w-4' />;
-    }
-  };
-
-  const getResultBadgeColor = (type: string) => {
-    switch (type) {
-      case "line":
-        return "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300";
-      case "task":
-        return "bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300";
-      case "invoice":
-        return "bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300";
-      case "inventory":
-        return "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300";
-      default:
-        return "bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300";
-    }
-  };
 
   const handleNotificationClick = async (notification: any) => {
     if (!notification.is_read) {
@@ -290,14 +148,14 @@ export function Header() {
       <Separator orientation='vertical' className='hidden h-5 md:block' />
 
       <div className='flex min-w-0 flex-1 items-center gap-2'>
-        <div className='hidden min-w-0 w-full max-w-md flex-1 md:block sm:max-w-lg' ref={searchRef}>
+        <div className='hidden min-w-0 w-full max-w-md flex-1 md:block sm:max-w-lg'>
           <div
             className='relative cursor-pointer'
             onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}
           >
             <Search className='absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
             <Input
-              placeholder='Press ⌘K to search or run command...'
+              placeholder='Press ⌘K for pages, actions, and records...'
               className='pl-8 pr-24 cursor-pointer bg-background'
               readOnly
             />
@@ -315,95 +173,10 @@ export function Header() {
       </div>
 
       <div className='ml-auto flex items-center gap-2'>
-        <Sheet open={isMobileSearchOpen} onOpenChange={setIsMobileSearchOpen}>
-          <SheetTrigger asChild>
-            <Button variant='ghost' size='icon' className='md:hidden'>
-              <Search className='h-5 w-5' />
-              <span className='sr-only'>Open search</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent side='top' className='space-y-4 pb-6'>
-            <SheetHeader>
-              <SheetTitle>Search</SheetTitle>
-              <SheetDescription>
-                Find lines, invoices, or inventory items.
-              </SheetDescription>
-            </SheetHeader>
-            <form
-              onSubmit={handleQuickSearchSubmit}
-              className='flex flex-col gap-3'
-            >
-              <div className='flex gap-2'>
-                <Input
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                  placeholder='Search everything...'
-                  autoFocus
-                />
-                <Button type='submit'>Search</Button>
-              </div>
-              {searchQuery && (
-                <Button
-                  type='button'
-                  variant='ghost'
-                  className='justify-start'
-                  onClick={() => clearSearch(true)}
-                >
-                  <X className='mr-2 h-4 w-4' />
-                  Clear
-                </Button>
-              )}
-            </form>
-            <div className='space-y-2'>
-              {isSearching ? (
-                <div className='py-6 text-center text-sm text-muted-foreground'>
-                  Searching...
-                </div>
-              ) : searchResults.length > 0 ? (
-                <div className='space-y-2'>
-                  {searchResults.map((result) => (
-                    <Button
-                      key={`mobile-${result.type}-${result.id}`}
-                      variant='ghost'
-                      className='h-auto justify-start gap-3 py-3 text-left'
-                      onClick={() => handleSearchResultClick(result, true)}
-                    >
-                      <div className='rounded-full bg-muted p-2'>
-                        {getResultIcon(result.type)}
-                      </div>
-                      <div className='flex-1'>
-                        <div className='flex items-center gap-2'>
-                          <span className='truncate text-sm font-medium'>
-                            {result.title}
-                          </span>
-                          <Badge
-                            className={cn(
-                              "text-xs",
-                              getResultBadgeColor(result.type)
-                            )}
-                          >
-                            {result.type}
-                          </Badge>
-                        </div>
-                        <p className='truncate text-xs text-muted-foreground'>
-                          {result.subtitle}
-                        </p>
-                      </div>
-                    </Button>
-                  ))}
-                </div>
-              ) : searchQuery ? (
-                <div className='rounded-md border p-4 text-sm text-muted-foreground'>
-                  No matching records found.
-                </div>
-              ) : (
-                <p className='text-sm text-muted-foreground'>
-                  Start typing to see quick results.
-                </p>
-              )}
-            </div>
-          </SheetContent>
-        </Sheet>
+        <Button variant='ghost' size='icon' className='md:hidden' onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}>
+          <Search className='h-5 w-5' />
+          <span className='sr-only'>Open search</span>
+        </Button>
 
         <div className='hidden items-center gap-2 md:flex'>
           <Button onClick={() => setOpenAddTelephoneLineModal(true)} size='sm' className='gap-0.5'>

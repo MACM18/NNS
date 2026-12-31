@@ -602,6 +602,7 @@ model LineDetails {
   @@unique([telephoneNoLookup, date])
   @@index([sourceSheetConnectionId])
   @@index([customerSearchTokens], type: Gin)
+  @@index([date(sort: Desc), id(sort: Desc)], map: "line_details_search_date_id_idx")
   @@map("line_details")
 }
 

@@ -1,6 +1,8 @@
 import React from "react";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { auth } from "@/lib/auth";
+import { computeCableMeasurements } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -29,8 +31,10 @@ interface SearchDetailsPageProps {
   };
 }
 
-export default async function SearchDetailsPage({ params }: any) {
-  const { type, id } = params;
+export default async function SearchDetailsPage({ params }: { params: Promise<{ type: string; id: string }> }) {
+  const session = await auth();
+  if (!session?.user) notFound();
+  const { type, id } = await params;
 
   let data: any = null;
   let title = "";
@@ -45,7 +49,13 @@ export default async function SearchDetailsPage({ params }: any) {
   try {
     switch (type) {
       case "line": {
-        const line = await prisma.lineDetails.findUnique({ where: { id } });
+        const line = await prisma.lineDetails.findUnique({
+          where: { id },
+          include: {
+            workAssignments: { include: { worker: { select: { id: true, fullName: true } } }, orderBy: { createdAt: "asc" } },
+            lineAssignees: { include: { user: { select: { id: true, fullName: true } } } },
+          },
+        });
         if (!line) notFound();
         data = line;
         const telephone = line.telephoneNo
@@ -54,7 +64,7 @@ export default async function SearchDetailsPage({ params }: any) {
         const customerName = line.name ? String(line.name) : "Unknown customer";
         const address = line.address ? String(line.address) : "N/A";
         const dp = line.dp ? String(line.dp) : "N/A";
-        const lengthValue = null; // no direct length field on model
+        const cable = computeCableMeasurements(Number(line.cableStart), Number(line.cableMiddle), Number(line.cableEnd));
         const installedDate = line.date ? new Date(String(line.date)) : null;
         const createdAt = line.createdAt
           ? new Date(String(line.createdAt))
@@ -85,13 +95,14 @@ export default async function SearchDetailsPage({ params }: any) {
             icon: <Tag className='h-4 w-4' />,
           },
           {
-            label: "Length (m)",
-            value:
-              lengthValue != null && Number.isFinite(lengthValue)
-                ? lengthValue
-                : "N/A",
+            label: "F1 cable (m)", value: `${cable.f1.toFixed(2)} m`, icon: <Ruler className='h-4 w-4' />,
+          },
+          { label: "G1 cable (m)", value: `${cable.g1.toFixed(2)} m`, icon: <Ruler className='h-4 w-4' /> },
+          { label: "Total cable (m)", value: `${cable.totalCable.toFixed(2)} m`,
             icon: <Ruler className='h-4 w-4' />,
           },
+          { label: "Cable readings", value: `Start ${Number(line.cableStart).toFixed(2)} · Middle ${Number(line.cableMiddle).toFixed(2)} · End ${Number(line.cableEnd).toFixed(2)}`, icon: <Ruler className='h-4 w-4' /> },
+          { label: "Power readings", value: `DP ${line.powerDp == null ? "N/A" : Number(line.powerDp).toFixed(2)} · Inbox ${line.powerInbox == null ? "N/A" : Number(line.powerInbox).toFixed(2)}`, icon: <Info className='h-4 w-4' /> },
           {
             label: "Status",
             value: (
@@ -120,6 +131,8 @@ export default async function SearchDetailsPage({ params }: any) {
             value: createdAt ? format(createdAt, "PPP p") : "N/A",
             icon: <Clock className='h-4 w-4' />,
           },
+          { label: "Devices", value: [line.ont ? `ONT ${line.ont}` : null, line.stb ? `STB ${line.stb}` : null, line.voiceTestNo ? `Voice ${line.voiceTestNo}` : null].filter(Boolean).join(" · ") || "N/A", icon: <Package className='h-4 w-4' /> },
+          { label: "Assigned team", value: [...(line.workAssignments || []).map((assignment: any) => assignment.worker?.fullName), ...(line.lineAssignees || []).map((assignment: any) => assignment.user?.fullName)].filter(Boolean).filter((name: string, index: number, names: string[]) => names.indexOf(name) === index).join(", ") || "No team assigned", icon: <User className='h-4 w-4' /> },
         ];
         break;
       }
