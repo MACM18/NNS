@@ -19,7 +19,7 @@ export function AnchoredRecordPopover({ anchor, children, open, onOpenChange, cl
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverPrimitive.Anchor asChild>{anchor}</PopoverPrimitive.Anchor>
       <PopoverContent
-        align="start"
+        align="center"
         side="bottom"
         sideOffset={6}
         collisionPadding={12}
