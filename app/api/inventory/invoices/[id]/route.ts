@@ -220,6 +220,13 @@ export async function PATCH(
     const data = Object.fromEntries(
       Object.entries(body).filter(([key]) => allowedFields.includes(key)),
     );
+    if (typeof data.date === "string") {
+      const parsedDate = new Date(`${data.date.slice(0, 10)}T00:00:00.000Z`);
+      if (Number.isNaN(parsedDate.getTime())) {
+        return NextResponse.json({ error: "Receipt date is invalid" }, { status: 400 });
+      }
+      data.date = parsedDate;
+    }
     const invoice = await prisma.$transaction(async (tx) => {
       const saved = await tx.inventoryInvoice.update({ where: { id }, data });
       await queueInventoryInvoice(id, tx);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,6 @@ import {
 import { AddInventoryInvoiceModal } from "@/components/modals/add-inventory-invoice-modal";
 import { AddWasteModal } from "@/components/modals/add-waste-modal";
 import { ManageInventoryItemsModal } from "@/components/modals/manage-inventory-items-modal";
-import { EditInventoryInvoiceModal } from "@/components/modals/edit-inventory-invoice-modal";
 import { EditDrumModal } from "@/components/modals/edit-drum-modal";
 import { AddDrumModal } from "@/components/modals/add-drum-modal";
 
@@ -105,22 +104,12 @@ export interface WasteReport {
   item_name?: string;
 }
 
-export interface InventoryInvoiceItem {
-  id: string;
-  invoice_id: string;
-  item_id: string;
-  description: string;
-  unit: string;
-  quantity_requested: number;
-  quantity_issued: number;
-}
-
 export default function InventoryPage() {
   const { user, role } = useAuth();
   const [activeTab, setActiveTab] = useState<InventoryTab>("stock");
   
   // Modals state
-  const [addInvoiceModalOpen, setAddInvoiceModalOpen] = useState(false);
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false);
   const [addWasteModalOpen, setAddWasteModalOpen] = useState(false);
   const [manageItemsModalOpen, setManageItemsModalOpen] = useState(false);
   const [addDrumModalOpen, setAddDrumModalOpen] = useState(false);
@@ -145,12 +134,7 @@ export default function InventoryPage() {
     }
   }, []);
   
-  // Invoice items cache and expansion state
-  const [expandedInvoiceId, setExpandedInvoiceId] = useState<string | null>(null);
-  const [invoiceItems, setInvoiceItems] = useState<Record<string, InventoryInvoiceItem[]>>({});
-  
   // Editing state
-  const [editInvoiceModalOpen, setEditInvoiceModalOpen] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<InventoryInvoice | null>(null);
   const [editDrumModalOpen, setEditDrumModalOpen] = useState(false);
   const [selectedDrum, setSelectedDrum] = useState<DrumTracking | null>(null);
@@ -282,37 +266,17 @@ export default function InventoryPage() {
     }
   };
 
-  const fetchInvoiceItems = async (invoiceId: string) => {
-    if (invoiceItems[invoiceId]) return;
-    try {
-      const response = await fetch(
-        `/api/inventory/invoices/${invoiceId}/items`
-      );
-      if (!response.ok) throw new Error("Failed to fetch invoice items");
-      const result = await response.json();
-      setInvoiceItems((prev) => ({
-        ...prev,
-        [invoiceId]: result.data || [],
-      }));
-    } catch (error) {
-      addNotification({
-        title: "Error",
-        message: "Failed to fetch invoice items",
-        type: "error",
-        category: "system",
-      });
-    }
-  };
-
+  const handledInvoiceQuery = useRef<string | null>(null);
   useEffect(() => {
     const invoiceId = typeof window !== "undefined"
       ? new URLSearchParams(window.location.search).get("invoiceId")
       : null;
     const target = invoiceId ? invoices.find((invoice) => invoice.id === invoiceId) : null;
-    if (!target) return;
+    if (!target || handledInvoiceQuery.current === target.id) return;
+    handledInvoiceQuery.current = target.id;
     setActiveTab("invoices");
-    setExpandedInvoiceId(target.id);
-    void fetchInvoiceItems(target.id);
+    setSelectedInvoice(target);
+    setReceiptModalOpen(true);
     // The query parameter is intentionally handled once invoices are loaded.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoices]);
@@ -451,7 +415,7 @@ export default function InventoryPage() {
         errorCount={loadErrorCount}
         canManageItems={canManageItems}
         onRefresh={() => void fetchAllData()}
-        onAddReceipt={() => setAddInvoiceModalOpen(true)}
+        onAddReceipt={() => { setSelectedInvoice(null); setReceiptModalOpen(true); }}
         onRecordWaste={() => setAddWasteModalOpen(true)}
         onManageItems={() => setManageItemsModalOpen(true)}
       />
@@ -480,7 +444,7 @@ export default function InventoryPage() {
             setSearchQuery={setStockSearchQuery}
             statusFilter={stockStatusFilter}
             setStatusFilter={setStockStatusFilter}
-            onAddReceipt={() => setAddInvoiceModalOpen(true)}
+            onAddReceipt={() => { setSelectedInvoice(null); setReceiptModalOpen(true); }}
             onOpenMaterialBalance={() => setActiveTab("material-balance")}
             onRefreshFromSheet={(updatedCount, sourceDate) => {
               addNotification({
@@ -499,14 +463,10 @@ export default function InventoryPage() {
             invoices={invoices}
             loadingData={loadingData}
             error={sectionErrors.invoices}
-            expandedInvoiceId={expandedInvoiceId}
-            setExpandedInvoiceId={setExpandedInvoiceId}
-            fetchInvoiceItems={fetchInvoiceItems}
-            invoiceItems={invoiceItems}
             role={role}
-            onEdit={(invoice) => {
+            onOpenReceipt={(invoice) => {
               setSelectedInvoice(invoice);
-              setEditInvoiceModalOpen(true);
+              setReceiptModalOpen(true);
             }}
             onDelete={(invoice) => {
               setInvoiceToDelete(invoice);
@@ -563,19 +523,12 @@ export default function InventoryPage() {
 
       {/* Modals */}
       <AddInventoryInvoiceModal
-        open={addInvoiceModalOpen}
-        onOpenChange={setAddInvoiceModalOpen}
+        open={receiptModalOpen}
+        onOpenChange={setReceiptModalOpen}
         onSuccess={handleSuccess}
-      />
-      <EditInventoryInvoiceModal
-        open={editInvoiceModalOpen}
         invoice={selectedInvoice}
-        invoiceItems={
-          selectedInvoice ? invoiceItems[selectedInvoice.id] || [] : []
-        }
-        onClose={() => setEditInvoiceModalOpen(false)}
-        onSuccess={handleSuccess}
-        addNotification={addNotification}
+        canManage={canManageItems}
+        getStatusBadge={getStatusBadge}
       />
       <AddWasteModal
         open={addWasteModalOpen}
