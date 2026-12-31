@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpenCheck, Calculator, Cable, FileText, LayoutDashboard,
-  PlusCircle, RefreshCw, Settings, User,
+  Package, PlusCircle, RefreshCw, Settings, User,
 } from "lucide-react";
 import {
   CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup,
