@@ -15,6 +15,7 @@ import {
   Columns,
   RefreshCw,
   Trash2,
+  CalendarDays,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -1195,24 +1196,32 @@ export default function PayrollPage() {
 
       {/* Create Period Modal */}
       <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-        <DialogContent className='sm:max-w-[425px]'>
-          <DialogHeader>
-            <DialogTitle>Create Payroll Period</DialogTitle>
-            <DialogDescription>
-              Create a new payroll period for processing worker payments
-            </DialogDescription>
+        <DialogContent className='gap-0 overflow-hidden p-0 sm:max-w-[440px]'>
+          <DialogHeader className='border-b px-5 py-4 text-left'>
+            <div className='flex items-start gap-3'>
+              <div className='mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary'>
+                <CalendarDays className='h-4 w-4' />
+              </div>
+              <div className='min-w-0'>
+                <DialogTitle className='text-base'>New payroll period</DialogTitle>
+                <DialogDescription className='mt-1 text-xs'>
+                  Choose the month and how worker pay is calculated.
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
-          <div className='space-y-4 py-4'>
-            <div className='grid grid-cols-2 gap-4'>
-              <div className='space-y-2'>
-                <Label>Month</Label>
+
+          <div className='space-y-3.5 px-5 py-4'>
+            <div className='grid grid-cols-2 gap-3'>
+              <div className='space-y-1.5'>
+                <Label className='text-xs'>Month</Label>
                 <Select
                   value={periodForm.month.toString()}
                   onValueChange={(value) =>
                     setPeriodForm({ ...periodForm, month: parseInt(value) })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className='h-9'>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1224,15 +1233,15 @@ export default function PayrollPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className='space-y-2'>
-                <Label>Year</Label>
+              <div className='space-y-1.5'>
+                <Label className='text-xs'>Year</Label>
                 <Select
                   value={periodForm.year.toString()}
                   onValueChange={(value) =>
                     setPeriodForm({ ...periodForm, year: parseInt(value) })
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className='h-9'>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -1251,31 +1260,12 @@ export default function PayrollPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <div className='space-y-2 col-span-2'>
-                <Label>Calculation Type</Label>
-                <Select
-                  value={periodForm.paymentType}
-                  onValueChange={(val) =>
-                    setPeriodForm({
-                      ...periodForm,
-                      paymentType: val as PaymentType,
-                    })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value='per_line'>Per line</SelectItem>
-                    <SelectItem value='fixed_monthly'>Monthly</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
             </div>
 
-            <div className='space-y-2'>
-              <Label>Period Name</Label>
+            <div className='space-y-1.5'>
+              <Label className='text-xs'>Period name</Label>
               <Input
+                className='h-9'
                 value={periodForm.name}
                 onChange={(e) =>
                   setPeriodForm({ ...periodForm, name: e.target.value })
@@ -1283,14 +1273,55 @@ export default function PayrollPage() {
                 placeholder='January 2026 Payroll'
               />
             </div>
+
+            <div className='space-y-1.5'>
+              <Label className='text-xs'>Calculation</Label>
+              <Select
+                value={periodForm.paymentType}
+                onValueChange={(val) =>
+                  setPeriodForm({
+                    ...periodForm,
+                    paymentType: val as PaymentType,
+                  })
+                }
+              >
+                <SelectTrigger className='h-9'>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='per_line'>Per line</SelectItem>
+                  <SelectItem value='fixed_monthly'>Monthly</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className='text-[11px] leading-4 text-muted-foreground'>
+                {periodForm.paymentType === 'per_line'
+                  ? 'Worker pay is calculated from completed lines.'
+                  : 'Worker pay uses each worker’s monthly amount.'}
+              </p>
+            </div>
           </div>
-          <DialogFooter>
-            <Button variant='outline' onClick={() => setCreateModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleCreatePeriod} disabled={!periodForm.name}>
-              Create Period
-            </Button>
+
+          <DialogFooter className='border-t bg-muted/20 px-5 py-3 sm:justify-between'>
+            <span className='hidden self-center text-[11px] text-muted-foreground sm:inline'>
+              {MONTHS[periodForm.month - 1]} {periodForm.year}
+            </span>
+            <div className='flex w-full justify-end gap-2 sm:w-auto'>
+              <Button
+                size='sm'
+                variant='outline'
+                onClick={() => setCreateModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                size='sm'
+                onClick={handleCreatePeriod}
+                disabled={!periodForm.name.trim()}
+              >
+                <Plus className='mr-1.5 h-3.5 w-3.5' />
+                Create period
+              </Button>
+            </div>
           </DialogFooter>
         </DialogContent>
       </Dialog>
