@@ -42,6 +42,9 @@ import {
   Mail,
   Calendar,
   SettingsIcon,
+  Sun,
+  Moon,
+  Monitor,
   Smartphone,
   Key,
   Loader2,
@@ -65,6 +68,16 @@ const EMAIL_UPDATE_OPTIONS = [
   ["operations_digest", "Operations digest", "Periodic summaries of operations activity."],
   ["system_updates", "System updates", "Important service and maintenance announcements."],
 ] as const;
+
+const SETTINGS_SECTIONS = [
+  { value: "profile", label: "Account", description: "Profile and sign-in email", icon: User, group: "Personal" },
+  { value: "notifications", label: "Notifications", description: "Email and push preferences", icon: Bell, group: "Personal" },
+  { value: "security", label: "Security", description: "Password, two-factor authentication and sessions", icon: Shield, group: "Personal" },
+  { value: "appearance", label: "Appearance", description: "Choose your dashboard theme", icon: Palette, group: "Personal" },
+  { value: "company", label: "Company", description: "Business details, bank accounts and pricing", icon: Building, group: "Workspace", roles: ["admin", "moderator", "superadmin"] },
+  { value: "data", label: "Backup & restore", description: "Export data and review backup imports", icon: Database, group: "Workspace" },
+  { value: "email", label: "Email delivery", description: "Delivery controls and provider configuration", icon: Mail, group: "Workspace", roles: ["admin", "superadmin"] },
+];
 
 export default function SettingsPage() {
   const { user, profile, loading } = useAuth();
@@ -1089,6 +1102,17 @@ If you lose access to your authenticator app, you can use these codes to sign in
     }));
   };
 
+  const settingsSections = SETTINGS_SECTIONS.filter(section =>
+    !section.roles || section.roles.includes((profile?.role || "").toLowerCase())
+  );
+  const selectedSection = settingsSections.find(section => section.value === activeTab) || settingsSections[0];
+
+  useEffect(() => {
+    if (!loading && profile && !SETTINGS_SECTIONS.some(section =>
+      section.value === activeTab && (!section.roles || section.roles.includes((profile.role || "").toLowerCase()))
+    )) setActiveTab("profile");
+  }, [activeTab, loading, profile]);
+
   if (!user && !loading) {
     return <AuthWrapper />;
   }
@@ -1099,79 +1123,44 @@ If you lose access to your authenticator app, you can use these codes to sign in
         <PageSkeleton />
       ) : (
         <div className='space-y-4'>
-          <div data-page-toolbar className='flex min-w-0 flex-col gap-2 border-b pb-2 sm:flex-row sm:items-center'>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><SettingsIcon className='h-4 w-4' /></span>
-            <div className='flex-1'>
-              <h1 className='text-2xl font-bold tracking-tight'>Settings</h1>
-              <p className='text-sm text-muted-foreground'>
-                Manage your account and application preferences
-              </p>
-            </div>
-            {profile?.role && (
-              <Badge variant='secondary' className='text-sm capitalize'>
-                {profile.role}
-              </Badge>
-            )}
-          </div>
-
-          <Tabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className='grid min-w-0 grid-cols-1 items-start gap-4 lg:grid-cols-[210px_minmax(0,1fr)]'
-          >
-            <TabsList
-              className='flex h-auto w-full flex-row justify-start gap-1 overflow-x-auto rounded-xl border bg-muted/35 p-1 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible'
-            >
-              <TabsTrigger value='profile' className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'>
-                <User className='h-4 w-4' />
-                <span>Profile</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value='company'
-                className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'
-                disabled={
-                  !["admin", "moderator", "superadmin"].includes(
-                    (profile?.role || "").toLowerCase()
-                  )
-                }
-              >
-                <Building className='h-4 w-4' />
-                <span>Company</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value='notifications'
-                className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'
-              >
-                <Bell className='h-4 w-4' />
-                <span>Notifications</span>
-              </TabsTrigger>
-              <TabsTrigger value='security' className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'>
-                <Shield className='h-4 w-4' />
-                <span>Security</span>
-              </TabsTrigger>
-              <TabsTrigger
-                value='appearance'
-                className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'
-              >
-                <Palette className='h-4 w-4' />
-                <span>Appearance</span>
-              </TabsTrigger>
-              <TabsTrigger value='data' className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'>
-                <Database className='h-4 w-4' />
-                <span>Data</span>
-              </TabsTrigger>
-              {["admin", "moderator", "superadmin"].includes(
-                (profile?.role || "").toLowerCase()
-              ) && (
-                <TabsTrigger value='email' className='min-h-10 shrink-0 justify-start gap-2 rounded-lg px-3 data-[state=active]:bg-background data-[state=active]:shadow-sm lg:w-full'>
-                  <Mail className='h-4 w-4' />
-                  <span>Email</span>
-                </TabsTrigger>
-              )}
-            </TabsList>
+          <Tabs value={selectedSection.value} onValueChange={setActiveTab} orientation="vertical" className="settings-workspace">
+            <aside className="settings-navigation">
+              <div className="settings-navigation-heading">
+                <SettingsIcon className="h-4 w-4 text-primary" />
+                <span>Settings</span>
+              </div>
+              <TabsList aria-label="Settings sections" className="settings-navigation-list">
+                {["Personal", "Workspace"].map(group => (
+                  <div key={group} className="settings-navigation-group">
+                    <p className="settings-navigation-label">{group}</p>
+                    {settingsSections.filter(section => section.group === group).map(section => (
+                      <TabsTrigger key={section.value} value={section.value} className="settings-navigation-item">
+                        <section.icon className="h-4 w-4" />
+                        <span>{section.label}</span>
+                      </TabsTrigger>
+                    ))}
+                  </div>
+                ))}
+              </TabsList>
+              <p className="settings-navigation-account">{user?.email}</p>
+            </aside>
+            <div className="settings-main">
+              <div className="settings-section-heading">
+                <div className="min-w-0">
+                  <h2 className="font-semibold">{selectedSection.label}</h2>
+                  <p className="text-xs text-muted-foreground">{selectedSection.description}</p>
+                </div>
+                {profile?.role && <Badge variant="secondary" className="shrink-0 capitalize">{profile.role}</Badge>}
+              </div>
+              <div className="settings-mobile-navigation">
+                <Select value={selectedSection.value} onValueChange={setActiveTab}>
+                  <SelectTrigger aria-label="Settings section"><SelectValue /></SelectTrigger>
+                  <SelectContent>{settingsSections.map(section => <SelectItem key={section.value} value={section.value}>{section.label}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
 
             {/* Account details and security shortcuts */}
-            <TabsContent value='profile' className='min-w-0 space-y-4'>
+            <TabsContent value='profile' className='settings-panel min-w-0 space-y-4'>
               <Card>
                 <CardHeader><CardTitle>Account details</CardTitle><CardDescription>Your login email and account status. Edit your personal profile from the Profile page.</CardDescription></CardHeader>
                 <CardContent className='space-y-4'>
@@ -1195,7 +1184,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             </TabsContent>
 
             {/* Company Settings */}
-            <TabsContent value='company' className='min-w-0 space-y-4'>
+            <TabsContent value='company' className='settings-panel min-w-0 space-y-4'>
               <fieldset disabled={!['admin', 'superadmin'].includes((profile?.role || '').toLowerCase())} className='space-y-6'>
               <Card>
                 <CardHeader>
@@ -1483,7 +1472,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             </TabsContent>
 
             {/* Notification Settings */}
-            <TabsContent value='notifications' className='min-w-0 space-y-4'>
+            <TabsContent value='notifications' className='settings-panel min-w-0 space-y-4'>
               <Card>
                 <CardHeader className='pb-3'>
                   <CardTitle>Notification Preferences</CardTitle>
@@ -1493,7 +1482,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
                   {!adminEmailPreferenceState.updatesEnabled && <div className='rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-muted-foreground'>Email updates are currently paused by an administrator. Your preferences are saved and will apply if delivery is re-enabled.</div>}
                   <div className='grid gap-3 sm:grid-cols-2'>
                     {EMAIL_UPDATE_OPTIONS.map(([key, label, description]) => (
-                      <div key={key} className='flex min-h-20 items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4'>
+                      <div key={key} className='settings-preference-row'>
                         <div className='space-y-1'>
                           <Label>{label}</Label>
                           <p className='text-xs leading-relaxed text-muted-foreground'>{description}</p>
@@ -1526,7 +1515,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             </TabsContent>
 
             {/* Security Settings */}
-            <TabsContent value='security' className='min-w-0 space-y-4'>
+            <TabsContent value='security' className='settings-panel min-w-0 space-y-4'>
               <Card>
                 <CardHeader>
                   <CardTitle>Password & Authentication</CardTitle>
@@ -2161,7 +2150,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             </TabsContent>
 
             {/* Appearance Settings */}
-            <TabsContent value='appearance' className='min-w-0 space-y-4'>
+            <TabsContent value='appearance' className='settings-panel min-w-0 space-y-4'>
               <Card>
                 <CardHeader>
                   <CardTitle>Theme Preferences</CardTitle>
@@ -2170,18 +2159,18 @@ If you lose access to your authenticator app, you can use these codes to sign in
                   </CardDescription>
                 </CardHeader>
                 <CardContent className='space-y-4'>
-                  <div>
-                    <Label htmlFor='theme'>Theme</Label>
-                    <Select value={theme} onValueChange={setTheme}>
-                      <SelectTrigger className='w-full'>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='light'>Light</SelectItem>
-                        <SelectItem value='dark'>Dark</SelectItem>
-                        <SelectItem value='system'>System</SelectItem>
-                      </SelectContent>
-                    </Select>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="group" aria-label="Dashboard theme">
+                    {[
+                      { value: "light", label: "Light", icon: Sun, detail: "A bright workspace" },
+                      { value: "dark", label: "Dark", icon: Moon, detail: "Comfortable in low light" },
+                      { value: "system", label: "System", icon: Monitor, detail: "Follow your device" },
+                    ].map(option => (
+                      <Button key={option.value} type="button" variant="outline" aria-pressed={theme === option.value} onClick={() => setTheme(option.value)} className="settings-theme-option">
+                        <option.icon className="h-4 w-4" />
+                        <span className="min-w-0 flex-1"><span className="block font-medium">{option.label}</span><span className="block text-[11px] font-normal text-muted-foreground">{option.detail}</span></span>
+                        {theme === option.value && <CheckCircle className="h-4 w-4 text-primary" />}
+                      </Button>
+                    ))}
                   </div>
 
                 </CardContent>
@@ -2189,7 +2178,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             </TabsContent>
 
             {/* Data Management */}
-            <TabsContent value='data' className='min-w-0 space-y-4'>
+            <TabsContent value='data' className='settings-panel min-w-0 space-y-4'>
               <Card>
                 <CardHeader>
                   <CardTitle>Data Export & Import</CardTitle>
@@ -2201,14 +2190,14 @@ If you lose access to your authenticator app, you can use these codes to sign in
                   <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                     <Button
                       variant='outline'
-                      className='h-20 flex-col gap-2'
+                      className='settings-backup-action'
                       onClick={handleExportData}
                       disabled={exportLoading}
                     >
                       <Download className='h-6 w-6' />
                       {exportLoading ? "Exporting..." : "Export All Data"}
                     </Button>
-                    {['admin', 'superadmin'].includes((profile?.role || '').toLowerCase()) && <Button variant='outline' className='h-20 flex-col gap-2' onClick={() => backupInputRef.current?.click()} disabled={backupBusy}><Upload className='h-6 w-6' />{backupBusy ? 'Preparing restore…' : 'Choose backup to restore'}</Button>}
+                    {['admin', 'superadmin'].includes((profile?.role || '').toLowerCase()) && <Button variant='outline' className='settings-backup-action' onClick={() => backupInputRef.current?.click()} disabled={backupBusy}><Upload className='h-6 w-6' />{backupBusy ? 'Preparing restore…' : 'Choose backup to restore'}</Button>}
                     <input ref={backupInputRef} type='file' accept='.json,application/json' className='hidden' onChange={(event) => { void handleBackupFile(event.target.files?.[0]); event.currentTarget.value = ''; }} />
                   </div>
                   <p className='text-sm text-muted-foreground'>
@@ -2238,7 +2227,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
             {["admin", "superadmin"].includes(
               (profile?.role || "").toLowerCase()
             ) && (
-              <TabsContent value='email' className='min-w-0 space-y-4'>
+              <TabsContent value='email' className='settings-panel min-w-0 space-y-4'>
                 <Card>
                   <CardHeader>
                     <CardTitle>Administrator email delivery controls</CardTitle>
@@ -2251,7 +2240,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
                     </div>
                     <div className='grid gap-3 sm:grid-cols-2'>
                       {EMAIL_UPDATE_OPTIONS.map(([key, label, description]) => (
-                        <div key={key} className='flex min-h-20 items-center justify-between gap-4 rounded-xl border bg-muted/20 p-4'>
+                        <div key={key} className='settings-preference-row'>
                           <div className='space-y-1'><Label>{label}</Label><p className='text-xs leading-relaxed text-muted-foreground'>{description}</p></div>
                           <Switch checked={emailPolicySettings.categories[key]} onCheckedChange={(checked) => setEmailPolicySettings((current) => ({ ...current, categories: { ...current.categories, [key]: checked } }))} aria-label={`Allow ${label}`} />
                         </div>
@@ -2565,6 +2554,7 @@ If you lose access to your authenticator app, you can use these codes to sign in
                 </Card>
               </TabsContent>
             )}
+            </div>
           </Tabs>
         </div>
       )}
