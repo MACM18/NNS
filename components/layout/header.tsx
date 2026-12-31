@@ -11,7 +11,6 @@ import {
   Check,
   Trash2,
   X,
-  Filter,
   Phone,
   Package,
   FileText,
@@ -68,7 +67,6 @@ const dashboardPageTitles: Record<string, string> = {
   "/dashboard/work-tracking": "Work Tracking",
   "/dashboard/inventory": "Inventory",
   "/dashboard/payroll": "Payroll",
-  "/dashboard/search": "Search",
   "/dashboard/insights": "Insights",
   "/dashboard/notifications": "Notifications",
   "/dashboard/force-password-change": "Change Password",
@@ -180,24 +178,12 @@ export function Header() {
     return () => clearTimeout(timer);
   }, [performQuickSearch, searchQuery]);
 
-  const createSearchSubmitHandler = useCallback(
-    (closeMobileSheet = false) =>
-      (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (!searchQuery.trim()) {
-          return;
-        }
-
-        router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery)}`);
-        setShowSearchResults(false);
-        setSearchQuery("");
-
-        if (closeMobileSheet) {
-          setIsMobileSearchOpen(false);
-        }
-      },
-    [router, searchQuery]
-  );
+  const handleQuickSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (searchQuery.trim()) {
+      void performQuickSearch(searchQuery);
+    }
+  };
 
   const handleSearchResultClick = (
     result: SearchResult,
@@ -216,15 +202,6 @@ export function Header() {
   const clearSearch = (closeMobileSheet = false) => {
     setSearchQuery("");
     setSearchResults([]);
-    setShowSearchResults(false);
-
-    if (closeMobileSheet) {
-      setIsMobileSearchOpen(false);
-    }
-  };
-
-  const openAdvancedSearch = (closeMobileSheet = false) => {
-    router.push("/dashboard/search");
     setShowSearchResults(false);
 
     if (closeMobileSheet) {
@@ -349,11 +326,11 @@ export function Header() {
             <SheetHeader>
               <SheetTitle>Search</SheetTitle>
               <SheetDescription>
-                Find lines, tasks, invoices, or inventory items.
+                Find lines, invoices, or inventory items.
               </SheetDescription>
             </SheetHeader>
             <form
-              onSubmit={createSearchSubmitHandler(true)}
+              onSubmit={handleQuickSearchSubmit}
               className='flex flex-col gap-3'
             >
               <div className='flex gap-2'>
@@ -414,27 +391,10 @@ export function Header() {
                       </div>
                     </Button>
                   ))}
-                  <Button
-                    variant='outline'
-                    className='w-full justify-center'
-                    onClick={() => openAdvancedSearch(true)}
-                  >
-                    <Filter className='mr-2 h-4 w-4' />
-                    Open advanced search
-                  </Button>
                 </div>
               ) : searchQuery ? (
-                <div className='space-y-3 rounded-md border p-4 text-sm text-muted-foreground'>
-                  <p>
-                    No quick results found. Try advanced search for broader
-                    filters.
-                  </p>
-                  <Button
-                    variant='outline'
-                    onClick={() => openAdvancedSearch(true)}
-                  >
-                    <Filter className='mr-2 h-4 w-4' /> Open advanced search
-                  </Button>
+                <div className='rounded-md border p-4 text-sm text-muted-foreground'>
+                  No matching records found.
                 </div>
               ) : (
                 <p className='text-sm text-muted-foreground'>

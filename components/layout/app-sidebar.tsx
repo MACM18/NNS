@@ -13,7 +13,6 @@ import {
   Briefcase,
   BookOpen,
   Package,
-  Search,
   LogOut,
   CalendarDays,
   Zap,
@@ -89,11 +88,6 @@ const operationsItems: NavItem[] = [
     url: "/dashboard/payroll",
     icon: Banknote,
     roles: MANAGEMENT_ROLES,
-  },
-  {
-    title: "Search",
-    url: "/dashboard/search",
-    icon: Search,
   },
 ];
 
