@@ -145,7 +145,7 @@ export default function GoogleSheetMonthlySetup() {
   }
 
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button variant="outline" className="h-auto min-h-[76px] w-full justify-start gap-3 whitespace-normal px-4 py-3 text-left hover:border-primary/40 hover:bg-primary/4"><span className="rounded-lg bg-primary/10 p-2 text-primary"><CalendarDays className="h-5 w-5" /></span><span className="min-w-0 flex-1"><span className="block font-semibold">Monthly sheet setup</span><span className="block truncate text-xs font-normal text-muted-foreground">{statusText}</span></span><Settings2 className="h-4 w-4 shrink-0 text-muted-foreground" /></Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="outline" className="h-auto min-h-[64px] w-full justify-start gap-2.5 whitespace-normal px-3 py-2.5 text-left hover:border-primary/40 hover:bg-primary/4"><span className="rounded-md bg-primary/10 p-1.5 text-primary"><CalendarDays className="h-4 w-4" /></span><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">Monthly sheet setup</span><span className="block truncate text-[11px] font-normal text-muted-foreground">{statusText}</span></span><Settings2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /></Button></DialogTrigger>
     <DialogContent className="max-h-[92dvh] max-w-3xl overflow-hidden p-0">
       <div className="border-b px-5 py-4 sm:px-6"><DialogHeader><DialogTitle>Monthly Google Sheet setup</DialogTitle><DialogDescription>Connect the admin Drive account, choose the master and destination, then prepare and share each month’s sheet.</DialogDescription></DialogHeader></div>
       <div className="max-h-[calc(92dvh-88px)] space-y-5 overflow-y-auto px-5 py-4 sm:px-6">
