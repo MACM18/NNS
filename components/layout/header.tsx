@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { formatDistanceToNow } from "date-fns";
 import {
@@ -16,6 +16,7 @@ import {
   ClipboardList,
   WalletCards,
   Settings2,
+  X,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -96,6 +97,28 @@ export function Header() {
   const [openAddTelephoneLineModal, setOpenAddTelephoneLineModal] =
     useState(false);
   const [isMobileActionsOpen, setIsMobileActionsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus();
+  }, [searchOpen]);
+
+  useEffect(() => {
+    if (pathname === "/dashboard/search") {
+      setSearchOpen(true);
+      setSearchQuery(new URLSearchParams(window.location.search).get("q") || "");
+    }
+  }, [pathname]);
+
+  const submitSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    if (query.length < 2) return;
+    router.push(`/dashboard/search?q=${encodeURIComponent(query)}`);
+    setSearchOpen(true);
+  };
 
   const handleNotificationClick = async (notification: any) => {
     if (!notification.is_read) {
@@ -148,35 +171,26 @@ export function Header() {
       <Separator orientation='vertical' className='hidden h-5 md:block' />
 
       <div className='flex min-w-0 flex-1 items-center gap-2'>
-        <div className='hidden min-w-0 w-full max-w-md flex-1 md:block sm:max-w-lg'>
-          <div
-            className='relative cursor-pointer'
-            onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}
-          >
-            <Search className='absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-            <Input
-              placeholder='Press ⌘K for pages, actions, and records...'
-              className='pl-8 pr-24 cursor-pointer bg-background'
-              readOnly
-            />
-            <kbd className="pointer-events-none absolute right-2.5 top-1/2 hidden h-5 -translate-y-1/2 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100 sm:flex">
-              <span className="text-xs">⌘</span>K
-            </kbd>
-          </div>
-        </div>
-        {pathname !== "/dashboard" && <>
+        {pathname !== "/dashboard" && !searchOpen && <>
           <Separator orientation='vertical' className='hidden h-4 shrink-0 md:block' />
           <span className='min-w-0 max-w-[34vw] shrink truncate text-xs font-semibold tracking-tight text-foreground md:max-w-40'>
             {pageTitle}
           </span>
         </>}
+        {searchOpen && <form onSubmit={submitSearch} className='flex min-w-0 max-w-xl flex-1 items-center gap-1.5'>
+          <div className='relative min-w-0 flex-1'>
+            <Search className='pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
+            <Input ref={searchInputRef} value={searchQuery} onChange={event => setSearchQuery(event.target.value)} placeholder='Search lines, invoices, and inventory' aria-label='Search records' className='h-8 pl-8 pr-2 text-xs' onKeyDown={event => { if (event.key === "Escape") { setSearchOpen(false); setSearchQuery(""); } }} />
+          </div>
+          <Button type='submit' size='sm' className='h-8 px-2.5 text-xs' disabled={searchQuery.trim().length < 2}>Search</Button>
+          <Button type='button' variant='ghost' size='icon' className='h-8 w-8 shrink-0' aria-label='Close search' onClick={() => { setSearchOpen(false); setSearchQuery(""); }}><X className='h-4 w-4' /></Button>
+        </form>}
       </div>
 
       <div className='ml-auto flex items-center gap-2'>
-        <Button variant='ghost' size='icon' className='md:hidden' onClick={() => window.dispatchEvent(new CustomEvent("trigger-command-menu"))}>
+        {!searchOpen && <Button variant='ghost' size='icon' className='h-8 w-8' aria-label='Open search' onClick={() => setSearchOpen(true)}>
           <Search className='h-5 w-5' />
-          <span className='sr-only'>Open search</span>
-        </Button>
+        </Button>}
 
         <div className='hidden items-center gap-2 md:flex'>
           <Button onClick={() => setOpenAddTelephoneLineModal(true)} size='sm' className='gap-0.5'>
